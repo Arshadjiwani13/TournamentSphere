@@ -1,65 +1,40 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-// Import models
-import '../presentation/widgets/nearby_tournaments_section.dart';
-import '../presentation/widgets/featured_tournaments_section.dart';
+import '../../../core/config.dart';
+import '../../tournaments/data/tournament_repository.dart';
+import '../../tournaments/domain/match_card.dart';
+import '../../tournaments/domain/tournament_summary.dart';
 
 part 'home_state.dart';
 
 class HomeCubit extends Cubit<HomeState> {
-  HomeCubit() : super(HomeInitial());
+  HomeCubit(this._repository) : super(const HomeState());
 
-  Future<void> loadHomeData() async {
+  final TournamentRepository _repository;
+
+  Future<void> load({
+    double latitude = AppConfig.defaultLatitude,
+    double longitude = AppConfig.defaultLongitude,
+  }) async {
+    emit(state.copyWith(status: HomeStatus.loading));
     try {
-      emit(HomeLoading());
-
-      // TODO: Replace with actual data fetching from repositories
-      final nearbyTournaments = [
-        Tournament(
-          id: '1',
-          name: 'City Cricket Challenge',
-          sport: 'Cricket',
-          location: 'Mumbai, Maharashtra',
-          date: DateTime.now().add(const Duration(days: 30)),
-        ),
-        Tournament(
-          id: '2',
-          name: 'State Badminton Open',
-          sport: 'Badminton',
-          location: 'Bangalore, Karnataka',
-          date: DateTime.now().add(const Duration(days: 45)),
-        ),
-      ];
-
-      final featuredTournaments = [
-        Tournament(
-          id: '1',
-          name: 'National Cricket League',
-          sport: 'Cricket',
-          organizer: 'Sports Association',
-          startDate: DateTime.now().add(const Duration(days: 60)),
-          participantsCount: 24,
-        ),
-        Tournament(
-          id: '2',
-          name: 'Inter-State Badminton Tournament',
-          sport: 'Badminton',
-          organizer: 'State Sports Council',
-          startDate: DateTime.now().add(const Duration(days: 75)),
-          participantsCount: 16,
-        ),
-      ];
-
-      // Simulate network delay
-      await Future.delayed(const Duration(seconds: 1));
-
-      emit(HomeLoaded(
-        nearbyTournaments: nearbyTournaments,
-        featuredTournaments: featuredTournaments,
+      final results = await Future.wait([
+        _repository.nearby(latitude: latitude, longitude: longitude),
+        _repository.upcoming(),
+        _repository.liveMatches(),
+      ]);
+      emit(state.copyWith(
+        status: HomeStatus.loaded,
+        nearby: results[0] as List<TournamentSummary>,
+        upcoming: results[1] as List<TournamentSummary>,
+        live: results[2] as List<MatchCard>,
       ));
-    } catch (error) {
-      emit(HomeError(error.toString()));
+    } catch (e) {
+      emit(state.copyWith(
+        status: HomeStatus.failure,
+        errorMessage: 'Could not load tournaments. Check your connection and try again.',
+      ));
     }
   }
 }

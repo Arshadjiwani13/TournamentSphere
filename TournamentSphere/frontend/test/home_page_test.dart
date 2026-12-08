@@ -1,39 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tournament_sphere/features/home/presentation/pages/home_page.dart';
-import 'package:tournament_sphere/features/home/presentation/widgets/quick_action_buttons.dart';
-import 'package:tournament_sphere/features/home/presentation/widgets/live_scores_section.dart';
-import 'package:tournament_sphere/features/home/presentation/widgets/nearby_tournaments_section.dart';
-import 'package:tournament_sphere/features/home/presentation/widgets/featured_tournaments_section.dart';
+import 'package:tournament_sphere/app.dart';
+
+import 'fakes.dart';
 
 void main() {
-  testWidgets('HomePage renders basic structure', (WidgetTester tester) async {
-    // Build our app and trigger a frame
-    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+  testWidgets('home shows live scores, nearby and upcoming tournaments', (tester) async {
+    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpAndSettle();
 
-    // Verify the AppBar title
     expect(find.text('TournamentSphere'), findsOneWidget);
+    expect(find.text('Live now'), findsOneWidget);
+    expect(find.text('Arjun'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Near you'), findsOneWidget);
+    expect(find.text('Pune Winter Open 2027'), findsWidgets);
+    expect(find.text('from ₹500'), findsOneWidget);
+    expect(find.textContaining('8.4 km'), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
+    expect(find.text('Kharadi Community Doubles'), findsOneWidget);
+    expect(find.text('Free'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    // Verify section headers
-    final sectionHeaders = [
-      'Quick Sports Actions',
-      'Live Tournament Scores', 
-      'Tournaments Near You', 
-      'Top Recommended Tournaments'
-    ];
+  testWidgets('narrow phone screen renders without overflow', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 740 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
-    for (var header in sectionHeaders) {
-      // Find the Text widget
-      final textFinder = find.text(header);
-      
-      // Verify text exists
-      expect(textFinder, findsOneWidget, reason: 'Header $header should be present');
-    }
+  testWidgets('error state offers retry that reloads', (tester) async {
+    final repo = FakeTournamentRepository(fail: true);
+    await tester.pumpWidget(TournamentSphereApp(repository: repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
 
-    // Verify key widgets are present
-    expect(find.byType(QuickActionButtons), findsOneWidget);
-    expect(find.byType(LiveScoresSection), findsOneWidget);
-    expect(find.byType(NearbyTournamentsSection), findsOneWidget);
-    expect(find.byType(FeaturedTournamentsSection), findsOneWidget);
-  }, skip: true);  // Skip this test due to rendering complexities
+    repo.fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Near you'), findsOneWidget);
+    expect(repo.calls, 2);
+  });
+
+  testWidgets('quick action shows a hint', (tester) async {
+    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Host a tournament'));
+    await tester.pump();
+    expect(find.textContaining('coming next'), findsOneWidget);
+  });
 }

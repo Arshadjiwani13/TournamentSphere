@@ -1,16 +1,31 @@
-# tournament_sphere
+# TournamentSphere — Flutter app
 
-A new Flutter project.
+Badminton tournament discovery, registration, UPI payments and live scores.
+Backend: Supabase (see `../supabase/README.md`).
 
-## Getting Started
+## Run locally
 
-This project is a starting point for a Flutter application.
+```bash
+# 1. backend (from TournamentSphere/)
+supabase start
+# 2. app (from TournamentSphere/frontend/)
+flutter pub get
+flutter run -d chrome          # defaults to the local stack at 127.0.0.1:54321
+```
 
-A few resources to get you started if this is your first Flutter project:
+Other environments:
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter run --dart-define=SUPABASE_URL=https://<project>.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=<publishable-or-anon-key>
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Checks
+
+```bash
+flutter analyze
+flutter test
+flutter build web
+```
+
+Toolchain: Flutter 3.29.x / Dart 3.7 (see `pubspec.lock`).

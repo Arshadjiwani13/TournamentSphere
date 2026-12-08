@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Supabase migrations, pgTAP, end-to-end)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TournamentSphere
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Local env files (dummy values only)
+        run: |
+          cp supabase/.env.example supabase/.env
+          cp supabase/functions/.env.example supabase/functions/.env
+      - name: Start Supabase
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit
+      - name: Serve Edge Functions
+        run: |
+          nohup supabase functions serve --env-file supabase/functions/.env > /tmp/functions.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "Serving functions" /tmp/functions.log && break; sleep 2; done
+      - name: pgTAP + end-to-end
+        run: ./supabase/tests/run_all.sh
+      - name: Function logs
+        if: failure()
+        run: cat /tmp/functions.log
+
+  frontend:
+    name: Flutter (analyze, test, web build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TournamentSphere/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.29.3
+          channel: stable
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web

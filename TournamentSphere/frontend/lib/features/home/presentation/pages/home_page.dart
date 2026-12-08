@@ -1,89 +1,99 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'dart:developer' as developer;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-// Import widgets
-import '../widgets/quick_action_buttons.dart';
-import '../widgets/nearby_tournaments_section.dart';
-import '../widgets/featured_tournaments_section.dart';
-import '../widgets/live_scores_section.dart';
+import '../../../../core/config.dart';
+import '../../cubit/home_cubit.dart';
+import '../widgets/live_match_tile.dart';
+import '../widgets/quick_actions.dart';
+import '../widgets/section_header.dart';
+import '../widgets/tournament_tile.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Extremely verbose logging
-    print('🚨 HOMEPAGE BUILD STARTED 🚨');
-    print('🔍 Attempting to render HomePage');
-    developer.log('HomePage Build Started', name: 'HomePage');
-
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('TournamentSphere Debug'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Debugging Section Headers with EXTREME Visibility
-              _buildExplicitDebugHeader('QUICK SPORTS ACTIONS'),
-              const QuickActionButtons(),
-
-              _buildExplicitDebugHeader('LIVE TOURNAMENT SCORES'),
-              const SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: LiveScoresSection(),
-              ),
-
-              _buildExplicitDebugHeader('TOURNAMENTS NEAR YOU'),
-              const NearbyTournamentsSection(),
-
-              _buildExplicitDebugHeader('TOP RECOMMENDED TOURNAMENTS'),
-              const FeaturedTournamentsSection(),
-
-              // Additional Debugging Information
-              Center(
-                child: Text(
-                  '🚨 DEBUG: HomePage Rendering Complete 🚨',
-                  style: TextStyle(
-                    color: Colors.red, 
-                    fontSize: 24, 
-                    fontWeight: FontWeight.bold
-                  ),
+      appBar: AppBar(title: const Text('TournamentSphere')),
+      body: BlocBuilder<HomeCubit, HomeState>(
+        builder: (context, state) {
+          switch (state.status) {
+            case HomeStatus.initial:
+            case HomeStatus.loading:
+              return const Center(child: CircularProgressIndicator());
+            case HomeStatus.failure:
+              return _ErrorView(
+                message: state.errorMessage ?? 'Something went wrong.',
+                onRetry: () => context.read<HomeCubit>().load(),
+              );
+            case HomeStatus.loaded:
+              return RefreshIndicator(
+                onRefresh: () => context.read<HomeCubit>().load(),
+                child: ListView(
+                  padding: const EdgeInsets.only(top: 12, bottom: 24),
+                  children: [
+                    const QuickActions(),
+                    if (state.live.isNotEmpty) ...[
+                      const SectionHeader('Live now'),
+                      SizedBox(
+                        height: 156,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: state.live.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 4),
+                          itemBuilder: (_, i) => LiveMatchTile(state.live[i]),
+                        ),
+                      ),
+                    ],
+                    const SectionHeader('Near you', subtitle: AppConfig.defaultCityLabel),
+                    if (state.nearby.isEmpty)
+                      const _EmptyHint('No tournaments within 25 km yet.')
+                    else
+                      ...state.nearby.map(TournamentTile.new),
+                    const SectionHeader('Upcoming'),
+                    if (state.upcoming.isEmpty)
+                      const _EmptyHint('No upcoming tournaments.')
+                    else
+                      ...state.upcoming.map(TournamentTile.new),
+                  ],
                 ),
-              ),
+              );
+          }
+        },
+      ),
+    );
+  }
+}
+
+class _EmptyHint extends StatelessWidget {
+  const _EmptyHint(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      );
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: onRetry, child: const Text('Retry')),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // Extremely Visible Debug Section Header
-  Widget _buildExplicitDebugHeader(String title) {
-    print('🔴 Creating Section Header: $title');
-    developer.log('Creating Section Header', 
-      name: 'HomePage', 
-      error: 'Section Header: $title'
-    );
-
-    return Container(
-      color: Colors.red,  // Extremely bright red
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.all(8),
-      child: Text(
-        '🚨 $title 🚨',  // Added emojis for extra visibility
-        style: const TextStyle(
-          color: Colors.white,  // Stark white text
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
-        textAlign: TextAlign.center,
-      ),
-    );
-  }
+      );
 }

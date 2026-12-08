@@ -182,6 +182,10 @@ await new Promise((res) => setTimeout(res, 1500));
 check(seen.length > 0, `realtime pushed live score updates to a public viewer (${seen.length} events)`);
 await anon.removeChannel(channel);
 
+const { data: card } = await anon.from("match_cards").select("side_a, side_b, games_a, status, tournament_name").eq("id", semi1.id).single();
+check(card?.side_a?.startsWith("Player") && card?.games_a === 2 && card?.tournament_name === "E2E Kharadi Open",
+      "public scoreboard read model shows names and score", card);
+
 const semi2 = matches.find((m) => m.round === 1 && m.position === 2);
 r = await playMatch(semi2.id);
 check(r.data?.status === "completed", "semi-final 2 completed", r.error);

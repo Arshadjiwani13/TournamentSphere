@@ -1,4 +1,59 @@
-# TournamentSphere — Project Status & Evaluation Report
+# TournamentSphere — Project Status
+
+## Update — v0.2 (8 Dec 2026): Supabase backend + working app
+
+Decisions taken: **Supabase** backend · **badminton** first · **all user types** (players,
+organizers, co-organizers, scorers, platform admin) · **UPI payments at MVP** (Razorpay).
+
+### Evaluation results (all run locally on the full Supabase stack)
+
+| Suite | Result |
+|---|---|
+| Migrations (9) + seed on PostgreSQL 17 / PostGIS | ✅ apply cleanly |
+| pgTAP — security/RLS (16), registration (25), draws (14), scoring (28), payments (17) | ✅ **100 / 100** |
+| End-to-end through public APIs (phone OTP → KYC → registration → Razorpay order → signed webhooks → draw → live scoring with Realtime → ledger) | ✅ **49 / 49** |
+| Flutter `analyze` | ✅ 0 issues (was 12 errors) |
+| Flutter tests (models, formatting, cubit, widgets incl. 360 px phone overflow check) | ✅ **12 / 12** (was 0 runnable) |
+| Flutter web build | ✅ (was failing) |
+| App in Chromium against the live local backend | ✅ 3 API calls, 0 console errors (`eval-screenshots/app_v0.2_mobile.png`) |
+
+Bugs caught by these evals and fixed: Postgres regex repetition limit (UPI VPA check), missing
+`id` insert grants (blocks client-generated IDs), live-card overflow on phones, Upcoming list
+sorted newest-first (supabase-dart `order()` defaults to descending), "Closed" shown for live tournaments.
+
+### Status matrix (v0.2)
+
+| Module | Status | Notes |
+|---|---|---|
+| Normalized schema (profiles, venues, tournaments, events, entries, matches, games, rallies) | ✅ | `supabase/migrations` |
+| Sport-plugin model (badminton 3x15 / 3x21 / 1x21 / 1x15, categories MS…OD) | ✅ | BWF 3x15 standard from 4 Jan 2027 |
+| Auth: phone OTP, auto profile, roles, self-service organizer, admin | ✅ | real SMS provider + DLT templates needed for production |
+| RLS + column-level privacy (phone/DOB hidden) | ✅ | tested |
+| Tournament lifecycle, KYC gate for paid events, cancellation → refund requests | ✅ | |
+| Registration: eligibility (gender, mixed, age), duplicates, capacity, waitlist, 30-min payment holds, cron expiry | ✅ | |
+| Draws: seeded knockout with byes, round robin, standings | ✅ | group stage → KO, BWF head-to-head tie-breaks pending |
+| Live scoring: rally scoring, interval/change ends, optimistic concurrency, undo via replay, walkover/retirement, auto-advance, auto-complete | ✅ | doubles service-court rotation pending |
+| Realtime scoreboards | ✅ | |
+| Geo discovery (PostGIS) | ✅ | device location not yet wired in app (defaults to Pune) |
+| Payments: Razorpay orders, signed idempotent webhooks, late/duplicate/mismatch handling, double-entry ledger | ✅ | mock mode tested; live keys not yet used |
+| Refund execution (Razorpay Refunds API), Route settlements, reconciliation | ⬜ | requests are queued in `refunds` |
+| Flutter: Supabase wiring, home (live now / near you / upcoming), clean state management | ✅ | |
+| Flutter: sign-in, tournament details, registration + Checkout, organizer wizard, scorer screen, brackets | ⬜ | next |
+| Notifications, admin console | ⬜ | |
+| CI (GitHub Actions: backend + Flutter) | 🟡 | workflow added; first run on push |
+
+**Estimated completion: backend ~70% of MVP; app ~20% of MVP; overall ~45%.**
+
+### Next steps (in order)
+1. App: phone-OTP sign-in → profile completion → tournament details → register → Razorpay Checkout.
+2. App: scorer screen (big two-button UI on `record_rally`, undo, Realtime) and bracket view.
+3. App: organizer wizard (venue, events, fees, open/close registration, draw, courts).
+4. Backend: refund execution + Razorpay Route transfers; reconciliation job.
+5. Production: Supabase project, SMS provider with DLT, Razorpay live keys, legal/tax review.
+
+---
+
+# Original assessment (baseline commit `b2f615e`)
 
 _Assessment date: 8 Dec 2026. Baseline commit: `b2f615e` ("Add files via upload"), the only commit in the repository._
 
