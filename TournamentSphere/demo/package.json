@@ -2,7 +2,14 @@
   "name": "tournamentsphere-demo",
   "private": true,
   "type": "module",
-  "description": "Plays a scripted tournament through the real backend and records the app (needs `npm i playwright` if not installed globally).",
-  "scripts": { "record": "node record_demo.mjs" },
-  "dependencies": { "@supabase/supabase-js": "^2" }
+  "description": "Plays a scripted tournament through the real backend and records the app. Start with ./run_demo.sh",
+  "scripts": {
+    "record": "node record_demo.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
 }

@@ -16,6 +16,9 @@ const { chromium } = require("playwright");
 
 const API = "http://127.0.0.1:54321";
 const APP_URL = process.env.APP_URL ?? "http://localhost:8765";
+// Pause between rallies. Default suits the recording; run_demo.sh slows it for live viewing.
+const RALLY_MS = Number(process.env.RALLY_MS ?? 110);
+const WATCH_DELAY_MS = Number(process.env.WATCH_DELAY_MS ?? 0);
 const ANON = process.env.SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET ?? "local-webhook-secret";
@@ -150,9 +153,10 @@ r = await players[2].c.rpc("start_match", { p_match: semis[0].id, p_first_server
 log(3, "Vikram (player)", "Tries to score his own match", r.error.message, false, "rpc start_match()");
 
 // ============================================================ Act 4: live, recorded
+if (WATCH_DELAY_MS) { console.log(`\n>>> Live scoring starts in ${WATCH_DELAY_MS / 1000}s. Watch the app at ${APP_URL}\n`); await sleep(WATCH_DELAY_MS); }
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
 const page = await ctx.newPage();
 await page.goto(APP_URL, { waitUntil: "networkidle" });
@@ -166,7 +170,7 @@ async function play(matchId, pA, label) {
     if (res.interval) flags.push(`${label}: interval at ${res.games.at(-1).points_a}-${res.games.at(-1).points_b} in game ${res.current_game}${res.change_ends ? " + change ends" : ""}`);
     if (res.game_over) flags.push(`${label}: game ${res.games.at(-1).game_no ?? ""} ends`);
     if (res.match_over) return res;
-    await sleep(110);
+    await sleep(RALLY_MS);
   }
 }
 must(await scorer.c.rpc("start_match", { p_match: semis[0].id, p_first_server: "a" }), "start");
