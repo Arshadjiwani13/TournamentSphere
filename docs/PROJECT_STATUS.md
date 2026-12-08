@@ -40,7 +40,7 @@ sorted newest-first (supabase-dart `order()` defaults to descending), "Closed" s
 | Flutter: Supabase wiring, home (live now / near you / upcoming), clean state management | ✅ | |
 | Flutter: sign-in, tournament details, registration + Checkout, organizer wizard, scorer screen, brackets | ⬜ | next |
 | Notifications, admin console | ⬜ | |
-| CI (GitHub Actions: backend + Flutter) | 🟡 | workflow added; first run on push |
+| CI (GitHub Actions: backend + Flutter) | ✅ | green on first GitHub run (pgTAP + E2E + Flutter) |
 
 **Estimated completion: backend ~70% of MVP; app ~20% of MVP; overall ~45%.**
 
