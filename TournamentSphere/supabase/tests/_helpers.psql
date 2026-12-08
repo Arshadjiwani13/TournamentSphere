@@ -1,0 +1,45 @@
+-- Shared pgTAP helpers (included with \ir; runs inside each test's transaction).
+create extension if not exists pgtap with schema extensions;
+create schema if not exists tests;
+
+create or replace function tests.create_user(p_id uuid, p_phone text, p_name text,
+                                             p_gender public.gender default null,
+                                             p_dob date default null,
+                                             p_roles public.app_role[] default '{player}')
+returns uuid language plpgsql security definer set search_path = public as $$
+begin
+  insert into auth.users (instance_id, id, aud, role, phone, phone_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', p_id, 'authenticated', 'authenticated', p_phone, now(),
+          '{}', jsonb_build_object('full_name', p_name), now(), now());
+  update public.profiles set gender = p_gender, date_of_birth = p_dob, roles = p_roles where id = p_id;
+  return p_id;
+end $$;
+
+-- Act as a signed-in user (or anon when p_id is null) for the rest of the transaction.
+create or replace function tests.login(p_id uuid) returns void language plpgsql as $$
+begin
+  if p_id is null then
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    execute 'set local role anon';
+  else
+    perform set_config('request.jwt.claims',
+                       json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+  end if;
+end $$;
+
+-- Record a sequence of rallies, e.g. tests.rallies(m, repeat('ab', 20) || 'aa').
+-- Returns the response of the last rally.
+create or replace function tests.rallies(p_match uuid, p_seq text) returns jsonb
+language plpgsql as $$
+declare v jsonb; i int;
+begin
+  for i in 1 .. length(p_seq) loop
+    v := public.record_rally(p_match, substr(p_seq, i, 1));
+  end loop;
+  return v;
+end $$;
+
+grant usage on schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated;
