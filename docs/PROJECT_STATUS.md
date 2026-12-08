@@ -1,0 +1,185 @@
+# TournamentSphere — Project Status & Evaluation Report
+
+_Assessment date: 8 Dec 2026. Baseline commit: `b2f615e` ("Add files via upload"), the only commit in the repository._
+
+---
+
+## 1. What TournamentSphere is meant to be (reconstructed intent)
+
+Inferred from the schema, the dependency list and the UI copy:
+
+**A multi-sport tournament discovery and management platform, aimed first at India**, where:
+
+| Capability | Evidence in code |
+|---|---|
+| Players discover tournaments **near them** | `geolocator` dependency, `location JSONB` on users and tournaments, a geo index (GIST), "Tournaments Near You" section |
+| Organizers **create and run** tournaments | `organizer_id`, `status DEFAULT 'DRAFT'`, `visibility`, `format` (KNOCKOUT, ROUND_ROBIN), "Create Tournament" button ("Tournament Creation Wizard") |
+| **Any sport** can be added via a **plugin model** | `sport_plugins` table: `rules` (scoring system, match duration, tiebreakers), `ui_components` (which scoring view / bracket renderer / stats display to load), `validations` (e.g. team size 5–11) |
+| **Live scores** and brackets | "Live Tournament Scores" section; `matches JSONB`; `bracketRenderer`, `scoringInterface` keys in the plugin |
+| **Registration**, sponsors, prizes | "Register Now" button, `participants JSONB`, `sponsors JSONB`, prize display |
+| **Phone-number identity** (OTP-style login) | `users.phone_number UNIQUE NOT NULL`, email optional |
+| Role-based users (player / organizer / admin) | `users.roles TEXT[]` |
+| Cross-platform client (web + mobile) | Flutter, BLoC state management, `dio` (REST) and `graphql_flutter` (GraphQL) both declared |
+
+The core differentiator is the **sport-plugin architecture**: sport-specific rules and UI are data, so adding badminton or kabaddi should not require new tables or core code.
+
+---
+
+## 2. Repository inventory
+
+```
+TournamentSphere/
+├── database/schemas/
+│   ├── sport_plugin.sql   39 lines  table + cricket seed
+│   ├── user.sql           33 lines  table, 3 indexes, updated_at trigger
+│   └── tournament.sql     41 lines  table, geo + status index, trigger
+└── frontend/              Flutter app (web target only)
+    ├── lib/main.dart                                   78 lines
+    ├── lib/features/home/cubit/home_cubit.dart         65 lines
+    ├── lib/features/home/presentation/pages/home_page.dart
+    ├── lib/features/home/presentation/widgets/ (4 widgets, ~530 lines)
+    ├── test/ (2 tests)
+    ├── web/ (index.html, manifest, icons)
+    ├── create_placeholders.py   (generates dummy tournament images)
+    └── pubspec.yaml / pubspec.lock
+```
+
+~1,140 lines in total. **No backend/API layer exists.** No `android/`, `ios/`, `assets/`, `.gitignore`, or `home_state.dart` were uploaded.
+
+---
+
+## 3. Evaluations run
+
+All evals ran on copies of the code; the repository itself was not modified (other than adding this report).
+
+| # | Eval | Tool | Result |
+|---|---|---|---|
+| E1 | Apply SQL schemas (file order and dependency order) | PostgreSQL 16.15 | ❌ **2 hard errors** in both orders |
+| E2 | Patched SQL: create, insert user, insert tournament, nearest-tournament query, FK check | PostgreSQL 16.15 | ✅ Works after 2 fixes |
+| E3 | Resolve dependencies against `pubspec.lock` | Flutter 3.27.4 / 3.29.3 | ❌ on 3.27 (lock needs Dart ≥ 3.7) · ✅ on **3.29.3**, the SDK the project was built with |
+| E4 | Static analysis (`flutter analyze`) | Flutter 3.29.3 | ❌ **12 errors**, 10 warnings, 16 infos |
+| E5 | Unit/widget tests (`flutter test`), as committed | Flutter 3.29.3 | ❌ Cannot start: missing asset folders and fonts |
+| E6 | Web build (`flutter build web`), as committed | Flutter 3.29.3 | ❌ Compile error in `main.dart:46` |
+| E7 | Tests and build after 3 minimal patches | Flutter 3.29.3 | ✅ Build passes · ❌ test fails: layout crash (34 `hasSize` assertions, infinite width) |
+| E8 | After also fixing the layout bug | Flutter 3.29.3 | ✅ Build passes · ⚠️ test reports 8 RenderFlex overflow warnings (cosmetic) |
+| E9 | Render the built app in Chromium (412 px mobile, 1280 px desktop) | Playwright | ✅ Home page renders, 0 console errors |
+| E10 | `create_placeholders.py` | Python 3 + Pillow 13 | ❌ `draw.textsize` was removed in Pillow 10; also hard-coded macOS path |
+| E11 | Are declared dependencies used? | grep | 11 of 13 packages are **never imported** |
+
+### 3.1 Defects found (with evidence)
+
+#### Database
+1. **`sport_plugin.sql:38` breaks the cricket seed.** `"enum:['dry', 'green', 'dusty']"` contains single quotes inside a single-quoted SQL literal → `syntax error at or near "dry"`. Result: `sport_plugins` has **0 rows**.
+2. **`tournament.sql:23` geo index cannot be created.** `(location->'coordinates')::point` fails twice: the expression needs an extra pair of parentheses, and even then PostgreSQL reports `cannot cast type jsonb to point`. The fix is either `point((location->'coordinates'->>0)::float8, (location->'coordinates'->>1)::float8)` or, better, **PostGIS** `geography(Point,4326)`.
+3. **Load order not defined.** `tournament.sql` references `users` and `sport_plugins`. File (alphabetical) order still works by chance, but no migration tool or ordering exists.
+4. **No integrity constraints.** E2 confirmed that the DB accepts `end_date < start_date`, `format = 'NONSENSE'`, and any `status`. There are no CHECK constraints or enums.
+5. **Data model mismatch.** The UI shows Football, Basketball and Tennis. The DB seeds only Cricket, so creating a football tournament violates the `tournaments_sport_id_fkey` foreign key (E2).
+6. **Structural:** `participants`, `matches`, `sponsors` are JSONB blobs inside `tournaments`. This is acceptable for a prototype but blocks live scoring (concurrent writes to one row), per-match queries, player stats and leaderboards.
+
+#### Frontend (12 compile errors)
+7. **`main.dart:46`**: `return ErrorWidget.builder = (...) {...}` returns a function where a `Widget` is required. **This alone stops the app from compiling.**
+8. **`home_cubit.dart`**: `part 'home_state.dart'` points to a file that does not exist, and the `Tournament` model is never defined. That accounts for 10 errors. The cubit also builds `Tournament` in two incompatible shapes (`location/date` vs `organizer/startDate/participantsCount`), and it is **not wired into the UI**.
+9. **`test/widget_test.dart`** still uses the Flutter template `MyApp` counter test.
+10. **`test/home_page_test.dart`** is `skip: true` and expects headers ("Quick Sports Actions") that no longer match the UI ("🚨 QUICK SPORTS ACTIONS 🚨").
+11. **`pubspec.yaml`** declares `assets/`, `assets/icons/`, `assets/images/`, `assets/fonts/` and three Roboto font files, **none of which are in the repo**. Every build and test aborts before compiling.
+12. **Layout crash (root cause of the skipped test):** `home_page.dart` wraps `LiveScoresSection` in a horizontal `SingleChildScrollView`. Inside it, a `LayoutBuilder` computes card width from `constraints.maxWidth`, which is **Infinity**, so the cards get infinite width and 34 `hasSize` assertions fire. Removing the outer scroll view fixes it (E8).
+13. **Debug scaffolding left in:** red banner headers with 🚨 emojis, "TournamentSphere Debug" title, `print` logging on every build, and a global `debugPrint` override.
+14. **Hard-coded content:** all cards use static text with 2024 dates and USD prizes ($50,000), which conflicts with the India focus (Mumbai/Bangalore in the cubit).
+15. **UX:** "View Details" button text renders purple-on-blue (low contrast; `foregroundColor` not set), and the Tennis live card is clipped on mobile.
+16. **Web bootstrap:** `web/index.html` loads `main.dart.js` directly instead of Flutter's standard `flutter_bootstrap.js`. It works today (E9) but bypasses service worker, renderer selection and loading-progress handling.
+17. **No navigation:** there is 1 screen, no routes, and every button only shows a "coming soon" SnackBar.
+
+#### Tooling
+18. `create_placeholders.py` uses a Pillow API that was removed in Pillow 10 and writes to `/Users/arshadjiwani/CascadeProjects/...`, so it fails on any other machine.
+19. Unused dependencies: `provider`, `bloc` (direct), `dio`, `graphql_flutter`, `geolocator`, `adaptive_theme`, `flutter_svg`, `material_design_icons_flutter`, `json_annotation`, `intl`, `flutter_localizations`. `provider` and `flutter_bloc` overlap; `dio` and `graphql_flutter` signal that the REST-vs-GraphQL decision was never made.
+
+---
+
+## 4. Status matrix
+
+Legend: ✅ Done · 🟡 Partially built / broken · ⬜ Not started
+
+| Module | Status | Notes |
+|---|---|---|
+| Product concept & data model direction | 🟡 | Sound plugin idea; 3 tables only |
+| `users` table | ✅ | Works; missing auth/OTP tables |
+| `sport_plugins` table | 🟡 | Table OK; seed broken (defect 1); only cricket |
+| `tournaments` table | 🟡 | Created; geo index broken (2); no constraints (4) |
+| Teams / players / registrations / matches / score events tables | ⬜ | Hidden inside JSONB |
+| DB migrations tooling | ⬜ | |
+| **Backend API (REST/GraphQL)** | ⬜ | **Does not exist** |
+| Auth (phone OTP), roles/permissions | ⬜ | |
+| Flutter project scaffold | 🟡 | Web only; missing assets/android/ios |
+| App shell / theme | 🟡 | Compile error (7); debug theme |
+| Home page UI (4 sections) | 🟡 | Renders after fixes; static data; debug styling |
+| State management (HomeCubit) | 🟡 | Started, does not compile, not wired |
+| Domain models (`Tournament`, etc.) | ⬜ | Referenced but never written |
+| Data/repository layer (API client) | ⬜ | `dio`/`graphql` unused |
+| Navigation / routing | ⬜ | |
+| Tournament details page | ⬜ | |
+| Create-tournament wizard | ⬜ | |
+| Registration flow & entry-fee payment | ⬜ | |
+| Fixture/bracket generation (knockout, round-robin) | ⬜ | |
+| Live scoring (scorer app + real-time feed) | ⬜ | |
+| Geo "near me" discovery | ⬜ | Only schema intent |
+| Sport-plugin runtime (rules engine, dynamic UI) | ⬜ | Only schema intent |
+| Notifications | ⬜ | |
+| Tests | 🟡 | 2 tests, both invalid |
+| CI/CD, deployment | ⬜ | |
+
+**Overall completion estimate: ~5–8% of an MVP.** What exists is a data-model sketch plus a clickable home-page mock-up. All the business logic (brackets, scoring, registration, payments, auth, API) is still to be built.
+
+---
+
+## 5. Recommended path to completion
+
+### Phase 0 — Make it green (≈ 0.5 day)
+- Fix SQL defects 1–2; add CHECK constraints; add a migration tool (e.g. Flyway, or the backend framework's migrator).
+- Fix `main.dart:46`; add `assets/` (or remove the declarations); remove the debug banners and prints.
+- Fix the LiveScores layout; rewrite both tests; add a `.gitignore`; regenerate `android/` and `ios/` with `flutter create .`.
+- Remove unused dependencies; **decide REST vs GraphQL** and choose either `provider` or `flutter_bloc`.
+- Add CI (GitHub Actions: `flutter analyze`, `flutter test`, SQL apply against a Postgres service).
+
+### Phase 1 — Core domain & backend (≈ 2–3 weeks part-time)
+- Normalized schema: `teams`, `team_members`, `registrations`, `matches`, `match_events` (ball-by-ball / point-by-point), `venues` (PostGIS).
+- Backend options to decide: **Supabase** (Postgres + auth with phone OTP + realtime + storage; fastest for a solo builder), NestJS, or Go.
+- Phone-OTP auth; roles (player, organizer, scorer, admin).
+- Tournament CRUD + lifecycle (`DRAFT → REGISTRATION_OPEN → SCHEDULED → LIVE → COMPLETED / CANCELLED`).
+
+### Phase 2 — MVP for one sport (≈ 3–4 weeks)
+- Choose **one** sport end-to-end (cricket is seeded; badminton is simpler to score and fits your own playing background).
+- Create-tournament wizard → registration → automatic fixtures (knockout with byes and seeding; round-robin with Berger tables) → scorer screen → live scoreboard → results and standings.
+- Geo discovery (radius search with PostGIS `ST_DWithin`).
+
+### Phase 3 — Platform features
+- Sport-plugin runtime: rules engine reading `sport_plugins.rules`; plugin-driven UI registry keyed by `ui_components`.
+- Entry fees and prize payouts (UPI collect / payment gateway; organizer settlement and refunds). This overlaps directly with payments/compliance expertise: KYC for organizers receiving funds, refund SLAs, and GST invoices.
+- Notifications (push/SMS/WhatsApp), sponsors, player stats and leaderboards, admin console.
+
+---
+
+## 6. Decisions needed before building further
+
+1. **Backend stack:** Supabase (managed) vs custom API (NestJS / Spring / Go)?
+2. **MVP sport:** cricket, badminton, or both?
+3. **Primary user:** local amateur organizers (academies, corporate leagues, societies) vs players discovering events?
+4. **Monetization at MVP:** free, organizer subscription, or a commission on entry fees (requires the payments module early)?
+5. **Platforms:** Android-first + web, or web-only PWA first?
+
+---
+
+## Appendix A — Reproduction commands
+
+```bash
+# Database (PostgreSQL 16)
+psql -d ts -f database/schemas/sport_plugin.sql   # → syntax error at or near "dry"
+psql -d ts -f database/schemas/user.sql           # → OK
+psql -d ts -f database/schemas/tournament.sql     # → syntax error at or near "::"
+
+# Frontend (Flutter 3.29.3 / Dart 3.7.2 — matches pubspec.lock)
+cd frontend
+flutter pub get --enforce-lockfile   # OK
+flutter analyze                      # 12 errors
+flutter test                         # fails: missing assets/
+flutter build web                    # fails: lib/main.dart:46
+```
