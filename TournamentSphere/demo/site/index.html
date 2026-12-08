@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TournamentSphere Demo</title>
+<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work, shown to a product owner: clear, proud, exact
+   IDEA   a badminton court-side scoreboard and printed draw sheet
+   PICTURE the phone recording of live scores, framed like a court-side screen, beside the bracket
+   COLOUR  court green ground band, white court lines, shuttle-white cards, one red for live/blocked
+   TYPE    Barlow Condensed (scoreboard lettering) + Barlow
+   LAYOUT  green band: title, figures, phone left, bracket right; then story, money, real-vs-mock, run it */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08130e);--ink:light-dark(#0d1a14,#e8f2ec);--muted:light-dark(#4d5f56,#9db3a7);--court:#0b6e4f;--court2:#085a40;--line:light-dark(#dfe8e3,#1d3329);--card:light-dark(#f4f8f6,#0f1f18);--live:#e5383b;--ok:light-dark(#0b6e4f,#5fd3a4);--shuttle:#f7f3e8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h3{font-size:22px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:linear-gradient(var(--court),var(--court2));color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:18px max(3vw,10px);border:3px solid rgba(255,255,255,.22);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.lede{font-size:18px;color:#d9efe5;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:22px 0 28px}
+.fig{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px 14px}
+.fig .num{font-size:clamp(30px,4vw,40px);font-weight:800;line-height:1;white-space:nowrap}
+.fig small{display:block;color:#cfe7dc;font-size:14px;margin-top:4px}
+.stage{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.phone{background:#0a0f0c;border-radius:34px;padding:10px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 2px #2a332e;max-width:360px;width:100%;margin:0 auto}
+.phone video{display:block;width:100%;aspect-ratio:390/844;border-radius:26px;background:#eef5f1}
+.cap{color:#cfe7dc;font-size:14px;text-align:center;margin-top:10px}
+.sheet{background:var(--shuttle);color:#0d1a14;border-radius:12px;padding:clamp(16px,2.4vw,26px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sheet h3{color:#0b6e4f}
+.draw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.75fr);gap:14px;align-items:center}
+.col{display:grid;gap:14px}
+.match{background:#fff;border:1px solid #d5ddd8;border-radius:8px;overflow:hidden}
+.mh{font-size:13px;color:#4d5f56;padding:6px 10px;border-bottom:1px solid #e6ece9;display:flex;justify-content:space-between;gap:8px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 10px;align-items:center}
+.pl+.pl{border-top:1px solid #eef2f0}
+.pl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.w .nm{font-weight:600}
+.gs{display:flex;gap:6px;font:600 16px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.gs span{min-width:22px;text-align:right;color:#8a9a92}
+.gs span.won{color:#0d1a14}
+.seed{font-size:12px;color:#0b6e4f;margin-left:4px}
+.champ{text-align:center;padding:10px}
+.champ .cup{width:64px;height:64px;margin:0 auto 6px}
+.champ .num{font-size:26px;font-weight:800;line-height:1.05;color:#0b6e4f}
+.champ small{color:#4d5f56;font-size:14px}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+.nav a:hover,.nav a:focus-visible{background:var(--card);outline:none}
+.acts{display:grid;gap:26px}
+.act h3 .n{color:var(--ok);margin-right:6px}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto;gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.who{font-weight:600;font-size:15px}
+.what b{font-weight:600}
+.what .res{display:block;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.what code{font-size:13px;color:var(--muted);background:var(--card);padding:1px 6px;border-radius:4px;display:inline-block;margin-top:3px}
+.tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.tag.ok{color:var(--ok)}
+.tag.no{color:var(--live)}
+li.blocked{background:color-mix(in srgb,var(--live) 6%,transparent)}
+.money{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.bar{display:flex;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.legend{display:grid;gap:8px;margin-top:14px}
+.legend div{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:3px}
+.legend b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel ul{margin:0;padding-left:20px}.panel li{margin:4px 0}
+.shot{border-radius:12px;border:1px solid var(--line);max-width:100%;display:block}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:14px;margin:0}
+.copy{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;margin-bottom:10px}
+.copy:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.note{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.draw{grid-template-columns:minmax(0,1fr)}.steps li{grid-template-columns:minmax(0,1fr) auto}.who{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){video{animation:none}}
+</style>
+</head>
+<body>
+<header class="hero band">
+  <div class="wrap">
+    <h1>TournamentSphere: one full tournament, live, on the real backend</h1>
+    <p class="lede">A scripted run of version 0.2: an organizer sets up a paid badminton event, four players pay by UPI, a scorer plays the knockout, and the app on the phone updates on its own as every point is recorded.</p>
+    <div class="figs" id="figs"></div>
+    <div class="stage">
+      <div>
+        <div class="phone"><video src="demo.mp4" poster="poster.jpg" autoplay muted loop playsinline controls aria-label="Screen recording of the app showing live scores"></video></div>
+        <p class="cap">26-second recording of the app (390 px phone). Scores update through Supabase Realtime, with no refresh.</p>
+      </div>
+      <div class="sheet">
+        <h3>Men's Singles Open · draw sheet</h3>
+        <div class="draw" id="draw"></div>
+        <p class="note" style="margin:14px 0 0;color:#4d5f56">Scoring: best of 3 games to 15, win by 2, cap 21 (the BWF standard from 4 Jan 2027). Seeds 1 and 2 were placed in opposite halves automatically.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Sections"><div class="wrap">
+  <a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
+</div></nav>
+
+<section class="band" id="story"><div class="wrap">
+  <h2>36 steps through the real APIs, including 5 the system correctly blocked</h2>
+  <p>Every line below is the actual response the backend returned during the recording. Red rows are actions the rules refused.</p>
+  <div class="acts" id="acts"></div>
+</div></section>
+
+<section class="band" id="money" style="background:var(--card)"><div class="wrap money">
+  <div>
+    <h2>₹2,000 collected; ₹1,882 is owed to the organizer, and the ledger balances to zero</h2>
+    <p>Each payment is written as a double entry: the fee received, the platform's 5% commission, 18% GST on that commission, and the organizer's share. Settlement to the organizer through Razorpay Route is the next piece to build.</p>
+  </div>
+  <div>
+    <div class="bar" id="bar" role="img" aria-label="Split of 2000 rupees"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div></section>
+
+<section class="band" id="real"><div class="wrap">
+  <h2>What in this demo is real, and what is stand-in</h2>
+  <div class="grid2">
+    <div class="panel"><h3>Real</h3><ul>
+      <li>The full Supabase backend running locally: database, phone-OTP sign-in, permissions, Realtime, Edge Functions</li>
+      <li>Every rule: KYC gate, eligibility, duplicates, payment holds, seeding, BWF scoring, undo, auto-advance</li>
+      <li>Payment notification handling: signature check, duplicate protection, ledger</li>
+      <li>The Flutter app on the phone, reading live data</li>
+      <li>Tests: 100 database checks + 49 end-to-end steps + 14 app tests, green on GitHub CI</li>
+    </ul></div>
+    <div class="panel"><h3>Stand-in for now</h3><ul>
+      <li>Razorpay is in mock mode: order IDs are generated locally and the "payment captured" notifications are signed by the script, exactly as Razorpay would send them</li>
+      <li>People, phone numbers and venues are fictional; OTP is a fixed local test code</li>
+      <li>The organizer, player and scorer actions are performed by the script through the APIs, because those app screens are not built yet</li>
+      <li>The app's tournament list refreshes on reload; only Live now updates by itself</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="screens" style="background:var(--card)"><div class="wrap">
+  <h2>The app on a laptop, after the final</h2>
+  <p>The Live now section is gone because nothing is in play; nearby tournaments are sorted by distance from Pune.</p>
+  <img class="shot" src="desktop.jpg" alt="TournamentSphere home screen on a laptop showing nearby and upcoming tournaments" width="1280" height="800">
+</div></section>
+
+<section class="band" id="run"><div class="wrap">
+  <h2>Run the same demo on your own machine</h2>
+  <p>Needs Docker, the Supabase CLI, Flutter 3.29 and Node 22. From the repository's <code>TournamentSphere</code> folder, on branch <code>claude/tender-clarke-teivv1</code>:</p>
+  <button class="copy" id="copyBtn" type="button">Copy commands</button>
+  <pre id="cmds">cp supabase/.env.example supabase/.env
+cp supabase/functions/.env.example supabase/functions/.env
+supabase start
+supabase functions serve --env-file supabase/functions/.env &amp;
+(cd frontend &amp;&amp; flutter build web &amp;&amp; python3 -m http.server 8765 -d build/web &amp;)
+eval "$(supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/^/export SUPABASE_/')"
+cd demo &amp;&amp; npm install &amp;&amp; npm i playwright &amp;&amp; node record_demo.mjs</pre>
+  <p class="note" style="margin-top:10px">Or open the app yourself at http://localhost:8765 while the script runs.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Recorded <span id="when"></span> on the local stack. Sample data only: no real people, payments or venues.</div></footer>
+
+<script id="data" type="application/json">{"recordedAt": "2026-12-08T15:33:37.334Z", "steps": [{"act": 1, "actor": "Priya (organizer)", "title": "Signs in with phone OTP", "call": "auth/v1/otp · auth/v1/verify", "result": "+91 99990 00001 verified · profile created automatically", "ok": true, "t": "0.3"}, {"act": 1, "actor": "Priya (organizer)", "title": "Becomes an organizer", "call": "rpc become_organizer()", "result": "roles: player, organizer", "ok": true, "t": "0.3"}, {"act": 1, "actor": "Priya (organizer)", "title": "Adds a venue", "call": "insert venues", "result": "Kharadi Sports Hub · 4 courts · map pin 18.5513 N, 73.9466 E", "ok": true, "t": "0.3"}, {"act": 1, "actor": "Priya (organizer)", "title": "Creates tournament + event (draft)", "call": "insert tournaments, tournament_events", "result": "Men's Singles Open · ₹500 entry · Best of 3 games to 15 (BWF standard from 4 Jan 2027)", "ok": true, "t": "0.4"}, {"act": 1, "actor": "Priya (organizer)", "title": "Tries to open paid registration", "call": "rpc open_registration()", "result": "KYC_REQUIRED — payouts need verified KYC first", "ok": false, "t": "0.4"}, {"act": 1, "actor": "Priya (organizer)", "title": "Submits payout details", "call": "insert organizer_payout_accounts", "result": "UPI kharadismash@okbank · PAN ••••432K · KYC status: pending", "ok": true, "t": "0.4"}, {"act": 1, "actor": "Platform admin", "title": "Verifies organizer KYC", "call": "rpc admin_set_kyc_status()", "result": "kyc_status: verified", "ok": true, "t": "0.4"}, {"act": 1, "actor": "Priya (organizer)", "title": "Opens registration", "call": "rpc open_registration()", "result": "status: registration_open", "ok": true, "t": "0.4"}, {"act": 2, "actor": "Arjun (player)", "title": "Searches tournaments near Baner", "call": "rpc nearby_tournaments(18.559, 73.787, 25 km)", "result": "Kharadi Community Doubles (0 km) · Pune Winter Open 2027 (15.6 km) · Kharadi Smash Open 2027 (16.9 km)", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Priya (as a player)", "title": "Tries to enter Men's Singles", "call": "rpc register_entry()", "result": "INELIGIBLE: MS event requires male players", "ok": false, "t": "0.8"}, {"act": 2, "actor": "Arjun (player)", "title": "Registers", "call": "rpc register_entry()", "result": "status: pending_payment · slot held until 09:33 pm IST", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Rohan (player)", "title": "Registers", "call": "rpc register_entry()", "result": "status: pending_payment · slot held until 09:33 pm IST", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Vikram (player)", "title": "Registers", "call": "rpc register_entry()", "result": "status: pending_payment · slot held until 09:33 pm IST", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Neel (player)", "title": "Registers", "call": "rpc register_entry()", "result": "status: pending_payment · slot held until 09:33 pm IST", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Arjun (player)", "title": "Registers again by mistake", "call": "rpc register_entry()", "result": "ALREADY_REGISTERED: a player is already entered in this event", "ok": false, "t": "0.8"}, {"act": 2, "actor": "Arjun (player)", "title": "Starts UPI checkout", "call": "POST functions/v1/create-payment-order", "result": "Razorpay order order_mock_4c11c3331d6645 · ₹500 · amount set by server", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Razorpay → webhook", "title": "Payment captured for Arjun", "call": "POST functions/v1/razorpay-webhook", "result": "signature verified · entry confirmed", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Razorpay → webhook", "title": "Same notification delivered twice", "call": "POST functions/v1/razorpay-webhook", "result": "ignored (duplicate) · no double booking", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Attacker", "title": "Sends a forged payment notification", "call": "POST functions/v1/razorpay-webhook", "result": "HTTP 401 INVALID_SIGNATURE", "ok": false, "t": "0.8"}, {"act": 2, "actor": "Rohan (player)", "title": "Starts UPI checkout", "call": "POST functions/v1/create-payment-order", "result": "Razorpay order order_mock_572d9d4016fb46 · ₹500 · amount set by server", "ok": true, "t": "0.8"}, {"act": 2, "actor": "Razorpay → webhook", "title": "Payment captured for Rohan", "call": "POST functions/v1/razorpay-webhook", "result": "signature verified · entry confirmed", "ok": true, "t": "0.9"}, {"act": 2, "actor": "Vikram (player)", "title": "Starts UPI checkout", "call": "POST functions/v1/create-payment-order", "result": "Razorpay order order_mock_649d6796a42943 · ₹500 · amount set by server", "ok": true, "t": "0.9"}, {"act": 2, "actor": "Razorpay → webhook", "title": "Payment captured for Vikram", "call": "POST functions/v1/razorpay-webhook", "result": "signature verified · entry confirmed", "ok": true, "t": "0.9"}, {"act": 2, "actor": "Neel (player)", "title": "Starts UPI checkout", "call": "POST functions/v1/create-payment-order", "result": "Razorpay order order_mock_d6c49986cef647 · ₹500 · amount set by server", "ok": true, "t": "0.9"}, {"act": 2, "actor": "Razorpay → webhook", "title": "Payment captured for Neel", "call": "POST functions/v1/razorpay-webhook", "result": "signature verified · entry confirmed", "ok": true, "t": "0.9"}, {"act": 3, "actor": "Priya (organizer)", "title": "Closes registration and seeds players", "call": "rpc close_registration(), set_entry_seed()", "result": "Arjun seed 1 · Rohan seed 2", "ok": true, "t": "0.9"}, {"act": 3, "actor": "Priya (organizer)", "title": "Generates the knockout draw", "call": "rpc generate_draw()", "result": "SF1 Arjun Mehta v Vikram Shah (court 1) · SF2 Rohan Kulkarni v Neel Joshi (court 2) · seeds in opposite halves", "ok": true, "t": "0.9"}, {"act": 3, "actor": "Priya (organizer)", "title": "Assigns a scorer", "call": "insert tournament_staff", "result": "Omkar Patil can score this tournament only", "ok": true, "t": "0.9"}, {"act": 3, "actor": "Vikram (player)", "title": "Tries to score his own match", "call": "rpc start_match()", "result": "FORBIDDEN: not a scorer for this tournament", "ok": false, "t": "0.9"}, {"act": 4, "actor": "Omkar (scorer)", "title": "Starts both semi-finals", "call": "rpc start_match()", "result": "courts 1 and 2 go live; the app updates by Realtime", "ok": true, "t": "6.3"}, {"act": 4, "actor": "Omkar (scorer)", "title": "Semi-final 1 finished", "call": "rpc record_rally() × 55", "result": "Arjun Mehta v Vikram Shah: 10-15, 14-16 → Vikram Shah to the final", "ok": true, "t": "16.8"}, {"act": 4, "actor": "Omkar (scorer)", "title": "Semi-final 2 finished", "call": "rpc record_rally() × 78", "result": "Rohan Kulkarni v Neel Joshi: 12-15, 15-10, 15-11 → Rohan Kulkarni to the final", "ok": true, "t": "16.8"}, {"act": 4, "actor": "Omkar (scorer)", "title": "Mis-taps a point, then undoes it", "call": "rpc undo_last_rally()", "result": "score back to 0-0 (log replayed)", "ok": true, "t": "18.3"}, {"act": 4, "actor": "Omkar (scorer)", "title": "Final finished", "call": "rpc record_rally()", "result": "Vikram Shah v Rohan Kulkarni: 10-15, 12-15 → champion Rohan Kulkarni", "ok": true, "t": "24.2"}, {"act": 4, "actor": "System", "title": "Tournament closes itself", "call": "trigger on final result", "result": "status: completed", "ok": true, "t": "26.8"}, {"act": 5, "actor": "Priya (organizer)", "title": "Checks the money", "call": "select ledger_entries", "result": "₹2,000 collected · ₹100 platform fee · ₹18 GST · ₹1,882 payable to Priya · ledger balance 0", "ok": true, "t": "31.5"}], "bracket": [{"round": "Semi-final", "court": "1", "a": "Arjun Mehta", "b": "Vikram Shah", "winner": "Vikram Shah", "games": [{"game_no": 1, "points_a": 10, "points_b": 15, "winner_side": "b"}, {"game_no": 2, "points_a": 14, "points_b": 16, "winner_side": "b"}]}, {"round": "Semi-final", "court": "2", "a": "Rohan Kulkarni", "b": "Neel Joshi", "winner": "Rohan Kulkarni", "games": [{"game_no": 1, "points_a": 12, "points_b": 15, "winner_side": "b"}, {"game_no": 2, "points_a": 15, "points_b": 10, "winner_side": "a"}, {"game_no": 3, "points_a": 15, "points_b": 11, "winner_side": "a"}]}, {"round": "Final", "court": "1", "a": "Vikram Shah", "b": "Rohan Kulkarni", "winner": "Rohan Kulkarni", "games": [{"game_no": 1, "points_a": 10, "points_b": 15, "winner_side": "b"}, {"game_no": 2, "points_a": 12, "points_b": 15, "winner_side": "b"}]}], "money": {"collected": 200000, "fee": 10000, "gst": 1800, "organizer": 188200, "balance": 0}, "flags": ["SF2: interval at 4-8 in game 1", "SF1: interval at 5-8 in game 1", "SF1: game 2 ends", "SF2: game 2 ends", "SF1: interval at 6-8 in game 2", "SF2: interval at 8-4 in game 2", "SF2: game 3 ends", "SF1: game 2 ends", "SF2: interval at 8-3 in game 3 + change ends", "SF2: game 3 ends", "Final: interval at 5-8 in game 1", "Final: game 2 ends", "Final: interval at 5-8 in game 2", "Final: game 2 ends"], "seeds": {"Arjun Mehta": 1, "Rohan Kulkarni": 2}}</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const inr = p => '₹' + (p / 100).toLocaleString('en-IN');
+  const blocked = D.steps.filter(s => !s.ok).length;
+  const fin = D.bracket.find(m => m.round === 'Final');
+
+  document.getElementById('figs').innerHTML = [
+    [D.steps.length, 'steps, all through real APIs'],
+    [blocked, 'invalid actions blocked'],
+    [inr(D.money.collected), 'paid by UPI (4 × ₹500)'],
+    [fin.winner.split(' ')[0], 'champion, won ' + fin.games.map(g => fin.winner === fin.a ? g.points_a + '–' + g.points_b : g.points_b + '–' + g.points_a).join(', ')]
+  ].map(([n, t]) => `<div class="fig"><div class="num">${esc(n)}</div><small>${esc(t)}</small></div>`).join('');
+
+  const seeds = D.seeds || {};
+  const matchHtml = m => {
+    const row = (name, side) => {
+      const won = m.winner === name;
+      const gs = m.games.map(g => {
+        const mine = side === 'a' ? g.points_a : g.points_b;
+        return `<span class="${g.winner_side === side ? 'won' : ''}">${mine}</span>`;
+      }).join('');
+      const sd = seeds[name] ? `<span class="seed">[${seeds[name]}]</span>` : '';
+      return `<div class="pl ${won ? 'w' : ''}"><span class="nm">${esc(name)}${sd}</span><span class="gs">${gs}</span></div>`;
+    };
+    return `<div class="match"><div class="mh"><span>${esc(m.round)}</span><span>Court ${esc(m.court)}</span></div>${row(m.a, 'a')}${row(m.b, 'b')}</div>`;
+  };
+  const cup = `<svg class="cup" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="#e0a82e"/><path d="M32 8h14v14a14 14 0 0 1-14 14z" fill="#c98f1c"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#c98f1c" stroke-width="4"/><rect x="28" y="35" width="8" height="12" fill="#c98f1c"/><rect x="19" y="47" width="26" height="8" rx="2" fill="#0b6e4f"/></svg>`;
+  document.getElementById('draw').innerHTML =
+    `<div class="col">${D.bracket.filter(m => m.round !== 'Final').map(matchHtml).join('')}</div>` +
+    `<div class="col">${matchHtml(fin)}</div>` +
+    `<div class="champ">${cup}<div class="num">${esc(fin.winner)}</div><small>Champion</small></div>`;
+
+  const actNames = {1: 'The organizer sets up a paid event', 2: 'Players find it, register and pay', 3: 'The draw is made', 4: 'Matches are scored live', 5: 'The money is accounted for'};
+  const acts = [...new Set(D.steps.map(s => s.act))];
+  document.getElementById('acts').innerHTML = acts.map(a => `
+    <div class="act"><h3><span class="n">${a}</span>${esc(actNames[a] || '')}</h3><ol class="steps">${
+      D.steps.filter(s => s.act === a).map(s => `
+        <li class="${s.ok ? '' : 'blocked'}">
+          <span class="who">${esc(s.actor)}</span>
+          <span class="what"><b>${esc(s.title)}</b><span class="res">${esc(s.result)}</span>${s.call ? `<code>${esc(s.call)}</code>` : ''}</span>
+          <span class="tag ${s.ok ? 'ok' : 'no'}">${s.ok ? 'Done' : 'Blocked'}</span>
+        </li>`).join('')}</ol></div>`).join('');
+
+  const parts = [
+    ['Organizer share', D.money.organizer, '#0b6e4f'],
+    ['Platform fee (5%)', D.money.fee, '#2f6fd6'],
+    ['GST on fee (18%)', D.money.gst, '#e5383b']
+  ];
+  document.getElementById('bar').innerHTML = parts.map(([l, v, c]) =>
+    `<div style="width:${(v / D.money.collected * 100).toFixed(2)}%;background:${c}" title="${esc(l)}">${v / D.money.collected > .2 ? esc(inr(v)) : ''}</div>`).join('');
+  document.getElementById('legend').innerHTML = parts.map(([l, v, c]) =>
+    `<div><i style="background:${c}"></i><span>${esc(l)}</span><b>${esc(inr(v))}</b></div>`).join('') +
+    `<div><i style="background:transparent;border:1px solid var(--line)"></i><span>Total received</span><b>${esc(inr(D.money.collected))}</b></div>`;
+
+  const d = new Date(D.recordedAt);
+  document.getElementById('when').textContent = d.toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'});
+
+  const btn = document.getElementById('copyBtn');
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('cmds').textContent); btn.textContent = 'Copied'; }
+    catch (e) { btn.textContent = 'Select the text to copy'; }
+    setTimeout(() => { btn.textContent = 'Copy commands'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

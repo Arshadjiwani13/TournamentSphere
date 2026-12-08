@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:tournament_sphere/features/tournaments/data/tournament_repository.dart';
 import 'package:tournament_sphere/features/tournaments/domain/match_card.dart';
 import 'package:tournament_sphere/features/tournaments/domain/tournament_summary.dart';
@@ -26,6 +28,8 @@ class FakeTournamentRepository implements TournamentRepository {
   FakeTournamentRepository({this.fail = false});
   bool fail;
   int calls = 0;
+  List<MatchCard> live = sampleLive;
+  final changes = StreamController<void>.broadcast();
 
   Future<T> _maybeFail<T>(T value) async {
     if (fail) throw Exception('network down');
@@ -42,5 +46,8 @@ class FakeTournamentRepository implements TournamentRepository {
   Future<List<TournamentSummary>> upcoming({int limit = 10}) => _maybeFail(sampleUpcoming);
 
   @override
-  Future<List<MatchCard>> liveMatches({int limit = 10}) => _maybeFail(sampleLive);
+  Future<List<MatchCard>> liveMatches({int limit = 10}) => _maybeFail(live);
+
+  @override
+  Stream<void> liveChanges() => changes.stream;
 }

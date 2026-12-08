@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/match_card.dart';
@@ -14,6 +16,10 @@ abstract class TournamentRepository {
   Future<List<TournamentSummary>> upcoming({int limit = 10});
 
   Future<List<MatchCard>> liveMatches({int limit = 10});
+
+  /// Emits whenever a match or game score changes (Supabase Realtime).
+  /// Listeners re-query; the stream carries no data, so missed events are harmless.
+  Stream<void> liveChanges();
 }
 
 class SupabaseTournamentRepository implements TournamentRepository {
@@ -58,5 +64,28 @@ class SupabaseTournamentRepository implements TournamentRepository {
         .order('updated_at', ascending: false)
         .limit(limit);
     return rows.map(MatchCard.fromJson).toList();
+  }
+
+  @override
+  Stream<void> liveChanges() {
+    RealtimeChannel? channel;
+    late final StreamController<void> controller;
+    controller = StreamController<void>.broadcast(
+      onListen: () {
+        void notify(PostgresChangePayload _) => controller.add(null);
+        channel = _client
+            .channel('home-live-scores')
+            .onPostgresChanges(
+                event: PostgresChangeEvent.all, schema: 'public', table: 'match_games', callback: notify)
+            .onPostgresChanges(
+                event: PostgresChangeEvent.all, schema: 'public', table: 'matches', callback: notify)
+            .subscribe();
+      },
+      onCancel: () async {
+        final c = channel;
+        if (c != null) await _client.removeChannel(c);
+      },
+    );
+    return controller.stream;
   }
 }
