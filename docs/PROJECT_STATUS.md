@@ -20,7 +20,9 @@ All 100 pgTAP checks and the other 48 end-to-end checks passed in those runs.
   match until the viewer receives the change) before scoring, requires all 30 score events, and
   has a 10-minute watchdog so it can never end without a verdict.
 - **Verified:** new test passed 8 of 8 runs under the 1-CPU limit (ready in 1.1–3.5 s, 30/30
-  events each time), plus a full suite run: pgTAP 100/100, end-to-end 50/50.
+  events each time), plus a full suite run: pgTAP 100/100, end-to-end 50/50. On GitHub, commit
+  `80069b4` passed both jobs; its log shows Realtime ready after 2,388 ms, which confirms why the
+  old fixed 2 s wait failed there intermittently.
 
 ## Update — v0.2 (8 Dec 2026): Supabase backend + working app
 
@@ -62,7 +64,7 @@ sorted newest-first (supabase-dart `order()` defaults to descending), "Closed" s
 | Flutter: Supabase wiring, home (live now / near you / upcoming), clean state management | ✅ | |
 | Flutter: sign-in, tournament details, registration + Checkout, organizer wizard, scorer screen, brackets | ⬜ | next |
 | Notifications, admin console | ⬜ | |
-| CI (GitHub Actions: backend + Flutter) | 🟡 | was flaky (backend failed 3 of 5 runs on a Realtime timing check); fixed 30 Dec, confirming on GitHub |
+| CI (GitHub Actions: backend + Flutter) | ✅ | was flaky (backend failed 3 of 5 runs on a Realtime timing check); fixed 30 Dec — green on GitHub (Realtime ready in 2.4 s there, longer than the old 2 s wait) |
 
 **Estimated completion: backend ~70% of MVP; app ~20% of MVP; overall ~45%.**
 
