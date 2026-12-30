@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:tournament_sphere/features/tournaments/data/tournament_repository.dart';
 import 'package:tournament_sphere/features/tournaments/domain/match_card.dart';
+import 'package:tournament_sphere/features/tournaments/domain/tournament_details.dart';
 import 'package:tournament_sphere/features/tournaments/domain/tournament_summary.dart';
 
 final sampleNearby = [
@@ -50,4 +51,9 @@ class FakeTournamentRepository implements TournamentRepository {
 
   @override
   Stream<void> liveChanges() => changes.stream;
+
+  @override
+  Future<TournamentDetails> details(String tournamentId) async =>
+      TournamentDetails(id: tournamentId, name: 'Sample', status: 'registration_open',
+          startDate: DateTime(2027, 1, 23), endDate: DateTime(2027, 1, 24));
 }

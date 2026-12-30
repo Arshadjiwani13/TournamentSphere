@@ -1,5 +1,33 @@
 # TournamentSphere — Project Status
 
+## Update — v0.3 (30 Dec 2026): player path in the app
+
+A player can now go from discovery to a confirmed, paid entry in the app:
+**home → tournament details → Register → phone-OTP sign-in → profile (name, gender, date of
+birth) → registration (singles, or doubles with partner found by exact phone number) → test
+checkout → "You're in" → My entries (pay later, withdraw with refund request).**
+
+| Check | Result |
+|---|---|
+| pgTAP (adds `tournament_details`, `find_player_by_phone`, `my_entries`) | ✅ **118 / 118** (18 new) |
+| End-to-end API test (adds details, partner lookup, mock checkout success/decline/refusals, My entries) | ✅ **56 / 56** (6 new) |
+| Flutter tests (adds sign-in incl. wrong code, profile, details, paid register + pay, ineligible message, mixed-doubles partner lookup, decline → pay later → withdraw, 360 px layout) | ✅ **24 / 24** (13 new) |
+| Real browser run of the whole journey against the local backend (`demo/record_player_demo.mjs`) | ✅ all API calls 200, no page errors; DB verified: entry confirmed, ₹500 captured via webhook, ledger sums to 0 |
+
+Payments: the app uses a payment-gateway interface. Until Razorpay test keys are configured it
+opens a clearly labelled **test checkout** ("No real money moves"); the server-side
+`mock-payment-complete` function (refused unless `PAYMENTS_MODE=mock`) sends the same signed
+webhook Razorpay would, so the real confirmation path runs. **Next for payments:** Razorpay
+Checkout (UPI Intent on Android, QR/checkout.js on web) behind the same interface — needs test keys.
+
+Found and fixed during this work: checkout header overflowed on narrow screens / large text
+(now wraps); browser recordings now use IST so deadlines read correctly.
+
+Updated estimate: **backend ~75%, app ~45%, overall ~55% of MVP.** Still missing for a pilot:
+real Razorpay, scorer screen, organizer wizard, hosted deployment, legal/tax review.
+
+---
+
 ## Status check — 30 Dec 2026
 
 **Condition: working alpha.** Backend is MVP-grade and fully tested; the app has one screen

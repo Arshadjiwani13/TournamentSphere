@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/match_card.dart';
+import '../domain/tournament_details.dart';
 import '../domain/tournament_summary.dart';
 
 /// Read access to tournaments for discovery screens.
@@ -20,6 +21,9 @@ abstract class TournamentRepository {
   /// Emits whenever a match or game score changes (Supabase Realtime).
   /// Listeners re-query; the stream carries no data, so missed events are harmless.
   Stream<void> liveChanges();
+
+  /// Tournament, venue, events with live availability, and the caller's entries.
+  Future<TournamentDetails> details(String tournamentId);
 }
 
 class SupabaseTournamentRepository implements TournamentRepository {
@@ -65,6 +69,10 @@ class SupabaseTournamentRepository implements TournamentRepository {
         .limit(limit);
     return rows.map(MatchCard.fromJson).toList();
   }
+
+  @override
+  Future<TournamentDetails> details(String tournamentId) async => TournamentDetails.fromJson(
+      await _client.rpc('tournament_details', params: {'p_tournament': tournamentId}) as Map<String, dynamic>);
 
   @override
   Stream<void> liveChanges() {

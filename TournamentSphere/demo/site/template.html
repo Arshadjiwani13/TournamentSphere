@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TournamentSphere Demo</title>
-<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
+<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend, including a player signing in, registering and paying. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,9 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .copy:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 .note{font-size:14px;color:var(--muted)}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
-@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr)}}
+.pp{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.ppsteps{margin:0 0 14px;padding-left:22px}.ppsteps li{margin:8px 0}
+@media(max-width:860px){.pp{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.draw{grid-template-columns:minmax(0,1fr)}.steps li{grid-template-columns:minmax(0,1fr) auto}.who{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){video{animation:none}}
 </style>
@@ -114,8 +116,28 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 </header>
 
 <nav class="nav" aria-label="Sections"><div class="wrap">
-  <a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
+  <a href="#player">New: player path</a><a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
 </div></nav>
+
+<section class="band" id="player" style="background:var(--card)"><div class="wrap pp">
+  <div>
+    <div class="phone"><video src="player.mp4" poster="player_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="Screen recording of a player registering and paying in the app"></video></div>
+    <p class="note" style="text-align:center;margin-top:10px">22-second recording, real browser, real local backend (30 Dec 2026).</p>
+  </div>
+  <div>
+    <h2>New in v0.3: a player can sign in, register and pay inside the app</h2>
+    <p>Recorded on the actual app with no script shortcuts: every tap goes through the same APIs a phone would use.</p>
+    <ol class="ppsteps">
+      <li><b>Find a tournament.</b> Pune Winter Open 2027: events, fees, spots left, deadline in IST.</li>
+      <li><b>Sign in with a phone number.</b> A 6-digit SMS code, no password (local test code here).</li>
+      <li><b>Complete the profile.</b> Name, gender and date of birth, used to check category and age eligibility.</li>
+      <li><b>Register.</b> The spot is held for 30 minutes; doubles partners are found by their exact phone number.</li>
+      <li><b>Pay ₹500.</b> In a clearly labelled test checkout; the server confirms through the same signed webhook Razorpay will send.</li>
+      <li><b>See it confirmed.</b> "You're in" on the event, and <i>Confirmed · paid</i> in My entries, with withdraw and refund request.</li>
+    </ol>
+    <p class="note">Also covered by tests: wrong OTP, ineligible player (plain-language reason), declined payment then pay later, withdraw with refund request. Real Razorpay Checkout replaces the test checkout once keys are configured.</p>
+  </div>
+</div></section>
 
 <section class="band" id="story"><div class="wrap">
   <h2>36 steps through the real APIs, including 5 the system correctly blocked</h2>

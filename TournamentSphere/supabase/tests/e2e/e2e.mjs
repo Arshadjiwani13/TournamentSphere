@@ -105,6 +105,12 @@ const names = (r.data ?? []).map((x) => x.name);
 check(names.includes("E2E Kharadi Open") && names.includes("Pune Winter Open 2027"), "near-me search finds Pune tournaments", r.error ?? names);
 check(!names.includes("Mumbai Corporate Badminton League"), "near-me search excludes Mumbai (>10 km)");
 
+r = await anon.rpc("tournament_details", { p_tournament: tId });
+check(r.data?.tournament?.name === "E2E Kharadi Open" && r.data?.events?.[0]?.spots_left === 8 && r.data?.venue?.city === "Pune",
+      "public tournament details: event, availability, venue", r.error ?? r.data);
+r = await players[0].c.rpc("find_player_by_phone", { p_phone: "+91 99990 00003" });
+check(r.data?.[0]?.full_name === "Player 2", "partner lookup by exact phone number", r.error ?? r.data);
+
 // ---------------------------------------------------------------- registration + payment
 const entries = [];
 for (const [i, p] of players.entries()) {
@@ -132,6 +138,7 @@ const bad = await callFn("razorpay-webhook", null, JSON.stringify({ event: "paym
 check(bad.status === 401, "webhook with a bad signature is rejected", bad);
 
 for (const [i, orderId] of orders.entries()) {
+  if (i === 3) break;                      // player 4 pays through the mock checkout below
   const evtId = `evt_e2e_${i}`;
   const entity = { id: `pay_e2e_${i}`, order_id: orderId, amount: 50000, currency: "INR", method: "upi", status: "captured" };
   const w = await webhook("payment.captured", entity, evtId);
@@ -143,6 +150,19 @@ for (const [i, orderId] of orders.entries()) {
     check(paid.body?.result === "duplicate", "order.paid after payment.captured is idempotent", paid);
   }
 }
+// Mock checkout (dev only): goes through the real signed-webhook path.
+let mc = await callFn("mock-payment-complete", null, { order_id: orders[3] });
+check(mc.status === 401, "mock checkout requires sign-in", mc);
+mc = await callFn("mock-payment-complete", players[0].token, { order_id: orders[3] });
+check(mc.status === 403, "mock checkout refuses someone else's order", mc);
+mc = await callFn("mock-payment-complete", players[3].token, { order_id: orders[3], outcome: "failure" });
+check(mc.status === 200 && mc.body.result === "noted", "declined mock payment keeps the entry payable", mc);
+mc = await callFn("mock-payment-complete", players[3].token, { order_id: orders[3] });
+check(mc.status === 200 && mc.body.result === "confirmed", "mock checkout confirms player 4 via the real webhook", mc);
+r = await players[3].c.rpc("my_entries");
+check(r.data?.[0]?.status === "confirmed" && r.data?.[0]?.payment_status === "captured" && r.data?.[0]?.tournament_name === "E2E Kharadi Open",
+      "player 4's My entries shows confirmed + paid", r.error ?? r.data);
+
 const { data: myEntry } = await players[0].c.from("entries").select("status").eq("id", entries[0].id).single();
 check(myEntry?.status === "confirmed", "player sees confirmed entry");
 

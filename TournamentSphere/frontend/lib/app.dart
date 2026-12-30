@@ -1,21 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'features/auth/cubit/auth_cubit.dart';
+import 'features/auth/data/auth_repository.dart';
 import 'features/home/cubit/home_cubit.dart';
 import 'features/home/presentation/pages/home_page.dart';
+import 'features/payments/data/payment_service.dart';
+import 'features/registration/data/registration_repository.dart';
 import 'features/tournaments/data/tournament_repository.dart';
 
 class TournamentSphereApp extends StatelessWidget {
-  const TournamentSphereApp({super.key, required this.repository});
+  const TournamentSphereApp({
+    super.key,
+    required this.repository,
+    required this.auth,
+    required this.registrations,
+    required this.payments,
+  });
 
   final TournamentRepository repository;
+  final AuthRepository auth;
+  final RegistrationRepository registrations;
+  final PaymentService payments;
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider.value(
-      value: repository,
-      child: BlocProvider(
-        create: (_) => HomeCubit(repository)..load(),
+    // Providers sit above MaterialApp so pushed pages and sheets can read them.
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider.value(value: repository),
+        RepositoryProvider.value(value: auth),
+        RepositoryProvider.value(value: registrations),
+        RepositoryProvider.value(value: payments),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AuthCubit(auth)),
+          BlocProvider(create: (_) => HomeCubit(repository)..load()),
+        ],
         child: MaterialApp(
           title: 'TournamentSphere',
           debugShowCheckedModeBanner: false,

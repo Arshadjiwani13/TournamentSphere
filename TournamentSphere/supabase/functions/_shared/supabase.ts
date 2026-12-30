@@ -64,3 +64,13 @@ export function adminClient(): Rest {
   const key = env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY");
   return new Rest(key, `Bearer ${key}`);
 }
+
+/** Resolves the calling user from their JWT (null if invalid). */
+export async function getUser(authHeader: string): Promise<{ id: string } | null> {
+  const res = await fetch(`${env("SUPABASE_URL")}/auth/v1/user`, {
+    headers: { apikey: env("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"), Authorization: authHeader },
+  });
+  if (!res.ok) return null;
+  const u = await res.json();
+  return u?.id ? { id: u.id } : null;
+}

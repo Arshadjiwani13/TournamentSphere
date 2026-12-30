@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config.dart';
+import '../../../auth/cubit/auth_cubit.dart';
+import '../../../auth/presentation/account_page.dart';
+import '../../../auth/presentation/sign_in_page.dart';
+import '../../../entries/presentation/my_entries_page.dart';
 import '../../cubit/home_cubit.dart';
 import '../widgets/live_match_tile.dart';
 import '../widgets/quick_actions.dart';
@@ -14,7 +18,34 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('TournamentSphere')),
+      appBar: AppBar(
+        title: const Text('TournamentSphere'),
+        actions: [
+          BlocBuilder<AuthCubit, AuthState>(
+            builder: (context, auth) => auth.status == AuthStatus.signedIn
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      key: const Key('home-my-entries'),
+                      tooltip: 'My entries',
+                      icon: const Icon(Icons.confirmation_number_outlined),
+                      onPressed: () => MyEntriesPage.open(context),
+                    ),
+                    IconButton(
+                      key: const Key('home-account'),
+                      tooltip: 'Account',
+                      icon: const Icon(Icons.account_circle_outlined),
+                      onPressed: () => AccountPage.open(context),
+                    ),
+                  ])
+                : TextButton(
+                    key: const Key('home-sign-in'),
+                    onPressed: () => SignInPage.open(context),
+                    child: const Text('Sign in'),
+                  ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           switch (state.status) {

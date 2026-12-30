@@ -73,6 +73,24 @@ What happens (the script prints each stage):
 5. Watch **Live now**: two semi-finals on courts 1 and 2, scores ticking point by point,
    then the final, then the section disappears when the champion is decided.
 
+### Step 3b. Try the player path yourself (new in v0.3)
+
+With the demo running (or after it finishes), open http://localhost:8765 and:
+
+1. Tap **Pune Winter Open 2027** → tap **Register** on *Men's Singles Open*.
+2. Sign in with mobile **99990 00003** (or 00004, 00005) and code **123456** — these are
+   local test numbers; no SMS is sent. (00002 is used by the scripted demo.)
+3. If asked, fill in your name, gender and date of birth → **Save and continue** (numbers already used by the scripted demo skip this step).
+4. Tap **Register and pay ₹500** → in the *Test checkout* tap **Pay ₹500**
+   (or **Simulate a declined payment** to see the pay-later flow).
+5. You'll see **You're in**. Tap back → the ticket icon (**My entries**) shows *Confirmed · paid*.
+
+Women can try *Women's Singles*; for *Mixed Doubles* enter a partner's test number
+(e.g. 99990 00004 after that person has signed in once).
+
+To replay the scripted version and record it: `node TournamentSphere/demo/record_player_demo.mjs`
+(after `supabase db reset`).
+
 ### Step 4. Look around afterwards
 
 - **App:** refresh http://localhost:8765 — the finished tournament, nearby tournaments with distances.

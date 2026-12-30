@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tournament_sphere/app.dart';
 
+import 'fake_backend.dart';
+
 import 'fakes.dart';
 
 void main() {
   testWidgets('home shows live scores, nearby and upcoming tournaments', (tester) async {
-    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpWidget(appWith(FakeBackend()));
     await tester.pumpAndSettle();
 
     expect(find.text('TournamentSphere'), findsOneWidget);
@@ -27,14 +29,14 @@ void main() {
     tester.view.physicalSize = const Size(360 * 3, 740 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpWidget(appWith(FakeBackend()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('error state offers retry that reloads', (tester) async {
     final repo = FakeTournamentRepository(fail: true);
-    await tester.pumpWidget(TournamentSphereApp(repository: repo));
+    await tester.pumpWidget(TournamentSphereApp(repository: repo, auth: FakeBackend(), registrations: FakeBackend(), payments: FakeBackend()));
     await tester.pumpAndSettle();
     expect(find.text('Retry'), findsOneWidget);
 
@@ -46,7 +48,7 @@ void main() {
   });
 
   testWidgets('quick action shows a hint', (tester) async {
-    await tester.pumpWidget(TournamentSphereApp(repository: FakeTournamentRepository()));
+    await tester.pumpWidget(appWith(FakeBackend()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Host a tournament'));
     await tester.pump();

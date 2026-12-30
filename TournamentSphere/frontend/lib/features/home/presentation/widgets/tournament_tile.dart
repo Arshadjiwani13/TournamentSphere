@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/formatters.dart';
 import '../../../tournaments/domain/tournament_summary.dart';
+import '../../../tournaments/presentation/tournament_details_page.dart';
 
 class TournamentTile extends StatelessWidget {
   const TournamentTile(this.tournament, {super.key});
@@ -45,8 +46,7 @@ class TournamentTile extends StatelessWidget {
                 )),
           ],
         ),
-        onTap: () => ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${t.name} — details coming next'))),
+        onTap: () => TournamentDetailsPage.open(context, t.id),
       ),
     );
   }
