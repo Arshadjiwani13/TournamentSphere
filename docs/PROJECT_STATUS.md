@@ -1,5 +1,27 @@
 # TournamentSphere — Project Status
 
+## Status check — 30 Dec 2026
+
+**Condition: working alpha.** Backend is MVP-grade and fully tested; the app has one screen
+(home with live scores); nothing is deployed (no hosted Supabase project yet); payments have
+only run in mock mode; no real users have tried it. No code changes between 8 and 30 Dec.
+
+**Correction — CI was flaky, not green.** The 8 Dec report said "CI green" based on the first
+run only. The backend job then failed on 3 of 5 runs (`9047705`, `681a3ab`, `426d0b6`), every
+time on one end-to-end check: *realtime pushed live score updates to a public viewer (0 events)*.
+All 100 pgTAP checks and the other 48 end-to-end checks passed in those runs.
+
+- **Cause:** the test waited a fixed 2 s after subscribing. Realtime attaches to the database
+  change stream lazily; measured readiness is 1.1–3.5 s with Realtime limited to 1 CPU, so on
+  slower CI runners the first points were missed. A product defect was ruled out: live updates
+  worked in every local run and in the recorded demo.
+- **Reproduced locally:** with Realtime limited to 1 CPU, the old test failed 1 of 3 runs (0 events).
+- **Fix:** the test now subscribes with a timeout and retries, then *proves* delivery (nudges the
+  match until the viewer receives the change) before scoring, requires all 30 score events, and
+  has a 10-minute watchdog so it can never end without a verdict.
+- **Verified:** new test passed 8 of 8 runs under the 1-CPU limit (ready in 1.1–3.5 s, 30/30
+  events each time), plus a full suite run: pgTAP 100/100, end-to-end 50/50.
+
 ## Update — v0.2 (8 Dec 2026): Supabase backend + working app
 
 Decisions taken: **Supabase** backend · **badminton** first · **all user types** (players,
@@ -11,9 +33,9 @@ organizers, co-organizers, scorers, platform admin) · **UPI payments at MVP** (
 |---|---|
 | Migrations (9) + seed on PostgreSQL 17 / PostGIS | ✅ apply cleanly |
 | pgTAP — security/RLS (16), registration (25), draws (14), scoring (28), payments (17) | ✅ **100 / 100** |
-| End-to-end through public APIs (phone OTP → KYC → registration → Razorpay order → signed webhooks → draw → live scoring with Realtime → ledger) | ✅ **49 / 49** |
+| End-to-end through public APIs (phone OTP → KYC → registration → Razorpay order → signed webhooks → draw → live scoring with Realtime → ledger) | ✅ **50 / 50** (30 Dec: Realtime readiness check added) |
 | Flutter `analyze` | ✅ 0 issues (was 12 errors) |
-| Flutter tests (models, formatting, cubit, widgets incl. 360 px phone overflow check) | ✅ **12 / 12** (was 0 runnable) |
+| Flutter tests (models, formatting, cubit incl. live updates, widgets incl. 360 px phone overflow check) | ✅ **14 / 14** (was 0 runnable) |
 | Flutter web build | ✅ (was failing) |
 | App in Chromium against the live local backend | ✅ 3 API calls, 0 console errors (`eval-screenshots/app_v0.2_mobile.png`) |
 
@@ -40,7 +62,7 @@ sorted newest-first (supabase-dart `order()` defaults to descending), "Closed" s
 | Flutter: Supabase wiring, home (live now / near you / upcoming), clean state management | ✅ | |
 | Flutter: sign-in, tournament details, registration + Checkout, organizer wizard, scorer screen, brackets | ⬜ | next |
 | Notifications, admin console | ⬜ | |
-| CI (GitHub Actions: backend + Flutter) | ✅ | green on first GitHub run (pgTAP + E2E + Flutter) |
+| CI (GitHub Actions: backend + Flutter) | 🟡 | was flaky (backend failed 3 of 5 runs on a Realtime timing check); fixed 30 Dec, confirming on GitHub |
 
 **Estimated completion: backend ~70% of MVP; app ~20% of MVP; overall ~45%.**
 

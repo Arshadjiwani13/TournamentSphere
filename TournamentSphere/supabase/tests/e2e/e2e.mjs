@@ -12,6 +12,11 @@ const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET ?? "local-webhook-sec
 if (!ANON || !SERVICE) throw new Error("Set SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY");
 
 let passed = 0, failed = 0;
+// Watchdog: never end without a verdict (e.g. a hung network call).
+setTimeout(() => {
+  console.log(`FAIL - e2e did not finish within 10 minutes (${passed} passed so far)`);
+  process.exit(1);
+}, 10 * 60_000).unref();
 const check = (cond, name, detail) => {
   if (cond) { passed++; console.log(`ok   - ${name}`); }
   else { failed++; console.log(`FAIL - ${name}${detail ? `  :: ${JSON.stringify(detail)}` : ""}`); }
@@ -157,15 +162,58 @@ const final = matches.find((m) => m.round === 2);
 r = await players[0].c.rpc("start_match", { p_match: semi1.id, p_first_server: "a" });
 check(r.error?.code === "42501", "players cannot score matches", r.error);
 
-// Live scoreboard via Realtime (anonymous viewer)
+// Live scoreboard via Realtime (anonymous viewer).
+// Realtime attaches to the database change stream lazily after SUBSCRIBED, and
+// on slow machines (CI) that can take several seconds, so a fixed sleep is not
+// enough. Wait for PROOF instead: subscribe (retrying on error/timeout), then
+// nudge the match until the viewer receives that change. Only then score.
+// (Apps do the equivalent by loading a match_state() snapshot on (re)subscribe.)
+const REALTIME_READY_TIMEOUT_MS = 90_000;
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 const seen = [];
-const channel = anon.channel("live-semi")
-  .on("postgres_changes", { event: "UPDATE", schema: "public", table: "match_games", filter: `match_id=eq.${semi1.id}` },
-      (p) => seen.push(p.new));
-await new Promise((resolve) => channel.subscribe((s) => s === "SUBSCRIBED" && resolve()));
-// Realtime attaches the WAL listener just after SUBSCRIBED; clients must load a
-// match_state() snapshot on (re)subscribe and then apply events.
-await new Promise((res) => setTimeout(res, 2000));
+let probeSeen = false;
+let channel = null;
+
+function subscribeOnce(timeoutMs) {
+  const ch = anon.channel(`live-semi-${randomUUID()}`)
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "match_games", filter: `match_id=eq.${semi1.id}` },
+        (p) => seen.push(p.new))
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "matches", filter: `id=eq.${semi1.id}` },
+        () => { probeSeen = true; });
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ ch, ok: false, why: "no SUBSCRIBED within timeout" }), timeoutMs);
+    ch.subscribe((status, err) => {
+      if (status === "SUBSCRIBED") { clearTimeout(timer); resolve({ ch, ok: true }); }
+      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        clearTimeout(timer); resolve({ ch, ok: false, why: `${status}${err ? `: ${err.message}` : ""}` });
+      }
+    });
+  });
+}
+
+async function waitForRealtime() {
+  const deadline = Date.now() + REALTIME_READY_TIMEOUT_MS;
+  let attempt = 0, lastWhy = "";
+  while (Date.now() < deadline) {
+    attempt++;
+    const { ch, ok, why } = await subscribeOnce(15_000);
+    if (!ok) { lastWhy = why; await anon.removeChannel(ch); await sleep(1000); continue; }
+    channel = ch;
+    // Probe: a harmless court change on the match; wait until the viewer sees it.
+    for (let n = 0; Date.now() < deadline; n++) {
+      await org.c.rpc("assign_court", { p_match: semi1.id, p_court: `probe-${n}` });
+      for (let t = 0; t < 10 && !probeSeen; t++) await sleep(100);
+      if (probeSeen) {
+        await org.c.rpc("assign_court", { p_match: semi1.id, p_court: "1" });
+        return { ready: true, attempt, ms: REALTIME_READY_TIMEOUT_MS - (deadline - Date.now()) };
+      }
+    }
+  }
+  return { ready: false, attempt, why: lastWhy || "subscribed but no change delivered" };
+}
+
+const rt = await waitForRealtime();
+check(rt.ready, `realtime delivers changes to a public viewer (ready after ${rt.ms ?? "-"} ms, attempt ${rt.attempt})`, rt);
 
 async function playMatch(id) {
   let res = await scorer.c.rpc("start_match", { p_match: id, p_first_server: "a" });
@@ -178,9 +226,10 @@ async function playMatch(id) {
 }
 r = await playMatch(semi1.id);
 check(r.data?.match_over === true && r.data?.status === "completed", "scorer plays semi-final 1 to 15-0 15-0 (3x15)", r.error);
-await new Promise((res) => setTimeout(res, 1500));
-check(seen.length > 0, `realtime pushed live score updates to a public viewer (${seen.length} events)`);
-await anon.removeChannel(channel);
+// Every point produces exactly one match_games UPDATE (30 here); allow delivery lag.
+for (let t = 0; t < 150 && seen.length < 30; t++) await sleep(100);
+check(seen.length === 30, `realtime pushed every live score update to a public viewer (${seen.length}/30 events)`);
+if (channel) await anon.removeChannel(channel);
 
 const { data: card } = await anon.from("match_cards").select("side_a, side_b, games_a, status, tournament_name").eq("id", semi1.id).single();
 check(card?.side_a?.startsWith("Player") && card?.games_a === 2 && card?.tournament_name === "E2E Kharadi Open",
