@@ -6,6 +6,8 @@ import '../../../auth/cubit/auth_cubit.dart';
 import '../../../auth/presentation/account_page.dart';
 import '../../../auth/presentation/sign_in_page.dart';
 import '../../../entries/presentation/my_entries_page.dart';
+import '../../../scoring/data/scoring_repository.dart';
+import '../../../scoring/presentation/scorer_matches_page.dart';
 import '../../cubit/home_cubit.dart';
 import '../widgets/live_match_tile.dart';
 import '../widgets/quick_actions.dart';
@@ -24,6 +26,7 @@ class HomePage extends StatelessWidget {
           BlocBuilder<AuthCubit, AuthState>(
             builder: (context, auth) => auth.status == AuthStatus.signedIn
                 ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    _ScoringShortcut(key: ValueKey(auth.profile?.id)),
                     IconButton(
                       key: const Key('home-my-entries'),
                       tooltip: 'My entries',
@@ -127,4 +130,34 @@ class _ErrorView extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Shown only to people assigned to score at least one match.
+class _ScoringShortcut extends StatefulWidget {
+  const _ScoringShortcut({super.key});
+
+  @override
+  State<_ScoringShortcut> createState() => _ScoringShortcutState();
+}
+
+class _ScoringShortcutState extends State<_ScoringShortcut> {
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<ScoringRepository>().scorerMatches().then((m) {
+      if (mounted) setState(() => _show = m.isNotEmpty);
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) => _show
+      ? IconButton(
+          key: const Key('home-scoring'),
+          tooltip: 'Matches to score',
+          icon: const Icon(Icons.scoreboard_outlined),
+          onPressed: () => ScorerMatchesPage.open(context),
+        )
+      : const SizedBox.shrink();
 }

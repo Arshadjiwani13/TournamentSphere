@@ -1,5 +1,35 @@
 # TournamentSphere — Project Status
 
+## Update — v0.4 (30 Dec 2026): court-side scorer screen + live scoreboard
+
+- **Scorer:** "Matches to score" list (live → ready → waiting → finished in the last 2 h);
+  pick who serves (toss) → **tap a half to give that side the point**; serve marker,
+  games, **game point / match point**; announcements for **interval**, **game over and change of
+  ends** (the board flips to match the court); **Undo last point** (also reopens a just-finished
+  match); **walkover / retirement** with reason; swap ends manually.
+- **Two scorers on one match:** each tap carries the version the scorer saw; a conflicting tap is
+  rejected by the server, the screen reloads the real score and tells the scorer.
+- **Instant taps:** points and serve update on tap; taps are saved in order; a game-ending tap is
+  left to the server, which decides game and match ends.
+- **Spectators:** tapping a *Live now* card opens a read-only scoreboard that updates live.
+
+| Check | Result |
+|---|---|
+| pgTAP (adds `scorer_matches`, round labels, richer `match_state`) | ✅ **130 / 130** (12 new) |
+| End-to-end API test | ✅ **58 / 58** (2 new) |
+| Flutter tests (BWF rules 3x15/3x21 incl. deuce and caps, game/match point, change of ends, second-scorer conflict, undo across games, retirement, read-only live view, 360 px layout) | ✅ **41 / 41** (17 new) |
+| Real browsers, scorer + spectator side by side (`demo/record_scorer_demo.mjs`) | ✅ full match 15–12, 15–7; 49 rallies in DB (undone mis-tap excluded); winner advanced to final; no page errors |
+
+Found by the side-by-side recording and fixed: while a tap was still being saved, the scorer's
+serve marker briefly lagged the points. The board now applies in-flight taps to points *and* serve
+(tested). Also confirmed in the real app: the SMS rate limit shows "Please wait a few seconds".
+
+Updated estimate: **backend ~80%, app ~60%, overall ~65% of MVP.** Remaining for a pilot:
+organizer wizard (create tournament, events, draw, courts, scorers in the app), real Razorpay,
+hosted deployment, legal/tax review. Nice-to-have for scorers: keep-screen-awake, offline queue.
+
+---
+
 ## Update — v0.3 (30 Dec 2026): player path in the app
 
 A player can now go from discovery to a confirmed, paid entry in the app:

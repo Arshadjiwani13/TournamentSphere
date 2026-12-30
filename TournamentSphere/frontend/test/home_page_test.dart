@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tournament_sphere/app.dart';
 
 import 'fake_backend.dart';
+import 'fake_scoring.dart';
 
 import 'fakes.dart';
 
@@ -36,7 +37,7 @@ void main() {
 
   testWidgets('error state offers retry that reloads', (tester) async {
     final repo = FakeTournamentRepository(fail: true);
-    await tester.pumpWidget(TournamentSphereApp(repository: repo, auth: FakeBackend(), registrations: FakeBackend(), payments: FakeBackend()));
+    await tester.pumpWidget(TournamentSphereApp(repository: repo, auth: FakeBackend(), registrations: FakeBackend(), payments: FakeBackend(), scoring: FakeScoring()));
     await tester.pumpAndSettle();
     expect(find.text('Retry'), findsOneWidget);
 

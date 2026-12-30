@@ -91,6 +91,22 @@ Women can try *Women's Singles*; for *Mixed Doubles* enter a partner's test numb
 To replay the scripted version and record it: `node TournamentSphere/demo/record_player_demo.mjs`
 (after `supabase db reset`).
 
+### Step 3c. Score a match yourself (new in v0.4)
+
+1. Prepare a fresh tournament with a draw and a scorer (stops before any point is played):
+   ```bash
+   cd TournamentSphere && supabase db reset && cd demo && SETUP_ONLY=1 node record_scorer_demo.mjs
+   ```
+2. On your phone or laptop open http://localhost:8765 → **Sign in** with **99990 00006**, code **123456**.
+3. Tap the **scoreboard icon** (Matches to score) → *Arjun Mehta v Neel Joshi* → choose who serves → **Start match**.
+4. Tap the top or bottom half to give that player the point. Try **Undo last point**, watch
+   *Game point*, the interval at 8, and the change of ends after game 1. The ⋮ menu has
+   *Walkover / Retirement*.
+5. In a second browser tab (not signed in), open the home screen and tap the **Live now** card
+   to watch the same match update live.
+
+To replay the automated side-by-side recording: `node TournamentSphere/demo/record_scorer_demo.mjs`.
+
 ### Step 4. Look around afterwards
 
 - **App:** refresh http://localhost:8765 — the finished tournament, nearby tournaments with distances.

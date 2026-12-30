@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../entries/presentation/my_entries_page.dart';
+import '../../scoring/presentation/scorer_matches_page.dart';
 import '../cubit/auth_cubit.dart';
 import 'profile_form.dart';
 
@@ -30,6 +31,12 @@ class AccountPage extends StatelessWidget {
                     onPressed: () => MyEntriesPage.open(context),
                     icon: const Icon(Icons.confirmation_number_outlined),
                     label: const Text('My entries'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => ScorerMatchesPage.open(context),
+                    icon: const Icon(Icons.scoreboard_outlined),
+                    label: const Text('Matches to score'),
                   ),
                   const Divider(height: 40),
                   Text('Your details', style: Theme.of(context).textTheme.titleMedium),

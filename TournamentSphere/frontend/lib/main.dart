@@ -6,6 +6,7 @@ import 'core/config.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/payments/data/payment_service.dart';
 import 'features/registration/data/registration_repository.dart';
+import 'features/scoring/data/scoring_repository.dart';
 import 'features/tournaments/data/tournament_repository.dart';
 
 Future<void> main() async {
@@ -18,5 +19,6 @@ Future<void> main() async {
     auth: SupabaseAuthRepository(client),
     registrations: registrations,
     payments: SupabasePaymentService(client, registrations),
+    scoring: SupabaseScoringRepository(client),
   ));
 }

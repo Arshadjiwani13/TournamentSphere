@@ -8,8 +8,10 @@ import 'package:tournament_sphere/features/auth/domain/profile.dart';
 import 'package:tournament_sphere/features/payments/data/payment_service.dart';
 import 'package:tournament_sphere/features/registration/data/registration_repository.dart';
 import 'package:tournament_sphere/features/registration/domain/registration.dart';
+import 'package:tournament_sphere/features/scoring/data/scoring_repository.dart';
 import 'package:tournament_sphere/features/tournaments/domain/tournament_details.dart';
 
+import 'fake_scoring.dart';
 import 'fakes.dart';
 
 class _Player {
@@ -183,4 +185,5 @@ class FakeBackend extends FakeTournamentRepository
       _entries.firstWhere((e) => e.id == entryId).status == 'confirmed';
 }
 
-Widget appWith(FakeBackend b) => TournamentSphereApp(repository: b, auth: b, registrations: b, payments: b);
+Widget appWith(FakeBackend b, {ScoringRepository? scoring}) =>
+    TournamentSphereApp(repository: b, auth: b, registrations: b, payments: b, scoring: scoring ?? FakeScoring());

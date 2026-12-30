@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TournamentSphere Demo</title>
-<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend, including a player signing in, registering and paying. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
+<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend, including a player signing in, registering and paying, and a scorer scoring a match court-side while a spectator watches live. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -89,8 +89,10 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .note{font-size:14px;color:var(--muted)}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 .pp{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.sc{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+video.wide{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#eef5f1}
 .ppsteps{margin:0 0 14px;padding-left:22px}.ppsteps li{margin:8px 0}
-@media(max-width:860px){.pp{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.sc{grid-template-columns:minmax(0,1fr)}.pp{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.draw{grid-template-columns:minmax(0,1fr)}.steps li{grid-template-columns:minmax(0,1fr) auto}.who{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){video{animation:none}}
 </style>
@@ -116,8 +118,28 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 </header>
 
 <nav class="nav" aria-label="Sections"><div class="wrap">
-  <a href="#player">New: player path</a><a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
+  <a href="#scorer">New: live scoring</a><a href="#player">Player path</a><a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
 </div></nav>
+
+<section class="band" id="scorer"><div class="wrap sc">
+  <div>
+    <video class="wide" src="scorer.mp4" poster="scorer_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="Side-by-side recording: a scorer taps points while a spectator's phone updates live"></video>
+    <p class="note" style="text-align:center;margin-top:10px">39-second recording: two phones, real browsers, real local backend (30 Dec 2026).</p>
+  </div>
+  <div>
+    <h2>New in v0.4: score a match court-side, and everyone watches it live</h2>
+    <p>Left, the scorer's phone; right, a spectator who tapped the match on the home screen. Every tap is one rally, saved to the server and pushed to every viewer.</p>
+    <ol class="ppsteps">
+      <li><b>Matches to score.</b> Only for people the organizer assigned; live first, then ready, then waiting.</li>
+      <li><b>Toss.</b> Pick who serves, then start the match.</li>
+      <li><b>Tap a half for the point.</b> Big targets, instant update, serve marker follows the rally winner.</li>
+      <li><b>The rules do the counting.</b> Game point and match point, interval at 8, players change ends after each game, 3×15 cap at 21 (3×21 also supported).</li>
+      <li><b>Mistakes are one tap away.</b> Undo last point, even right after the match ends; walkover and retirement with a reason.</li>
+      <li><b>Safe with two scorers.</b> If two phones tap at once, the second is told to check the score; points are never double-counted.</li>
+    </ol>
+    <p class="note">In the recording: 15–12, 15–7; 49 rallies stored (a deliberate mis-tap was undone and excluded); Arjun advanced to the final automatically.</p>
+  </div>
+</div></section>
 
 <section class="band" id="player" style="background:var(--card)"><div class="wrap pp">
   <div>

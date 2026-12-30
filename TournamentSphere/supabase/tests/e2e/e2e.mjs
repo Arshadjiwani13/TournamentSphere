@@ -173,6 +173,11 @@ r = await org.c.rpc("generate_draw", { p_event: evId });
 check(r.data?.length === 3, "knockout draw: 4 entries -> 3 matches", r.error);
 ({ error } = await org.c.from("tournament_staff").insert({ tournament_id: tId, user_id: scorer.id, role: "scorer" }));
 check(!error, "organizer assigns a scorer", error);
+r = await scorer.c.rpc("scorer_matches");
+check(r.data?.length === 3 && r.data.every((m) => m.tournament_name === "E2E Kharadi Open") && r.data.some((m) => m.round_label === "Final"),
+      "scorer's match list: 3 matches with round labels", r.error ?? r.data);
+r = await players[0].c.rpc("scorer_matches");
+check(r.data?.length === 0, "players have no matches to score", r.error ?? r.data);
 
 const { data: matches } = await anon.from("matches").select("id, round, position, status").eq("event_id", evId).order("round").order("position");
 check(matches?.length === 3, "public can view the draw");

@@ -7,6 +7,7 @@ import 'features/home/cubit/home_cubit.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/payments/data/payment_service.dart';
 import 'features/registration/data/registration_repository.dart';
+import 'features/scoring/data/scoring_repository.dart';
 import 'features/tournaments/data/tournament_repository.dart';
 
 class TournamentSphereApp extends StatelessWidget {
@@ -16,12 +17,14 @@ class TournamentSphereApp extends StatelessWidget {
     required this.auth,
     required this.registrations,
     required this.payments,
+    required this.scoring,
   });
 
   final TournamentRepository repository;
   final AuthRepository auth;
   final RegistrationRepository registrations;
   final PaymentService payments;
+  final ScoringRepository scoring;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +35,7 @@ class TournamentSphereApp extends StatelessWidget {
         RepositoryProvider.value(value: auth),
         RepositoryProvider.value(value: registrations),
         RepositoryProvider.value(value: payments),
+        RepositoryProvider.value(value: scoring),
       ],
       child: MultiBlocProvider(
         providers: [
