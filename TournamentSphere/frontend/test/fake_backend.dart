@@ -5,17 +5,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tournament_sphere/app.dart';
 import 'package:tournament_sphere/features/auth/data/auth_repository.dart';
 import 'package:tournament_sphere/features/auth/domain/profile.dart';
+import 'package:tournament_sphere/features/organizer/data/organizer_repository.dart';
 import 'package:tournament_sphere/features/payments/data/payment_service.dart';
 import 'package:tournament_sphere/features/registration/data/registration_repository.dart';
 import 'package:tournament_sphere/features/registration/domain/registration.dart';
 import 'package:tournament_sphere/features/scoring/data/scoring_repository.dart';
 import 'package:tournament_sphere/features/tournaments/domain/tournament_details.dart';
 
+import 'fake_organizer.dart';
 import 'fake_scoring.dart';
 import 'fakes.dart';
 
 class _Player {
   _Player(this.id, this.phone, this.name, this.gender, this.dob);
+  List<String> roles = ['player'];
   final String id;
   final String phone;
   String name;
@@ -60,6 +63,9 @@ class FakeBackend extends FakeTournamentRepository
 
   _Player? _byId(String? id) => id == null ? null : _players.values.where((p) => p.id == id).firstOrNull;
   void signInAs(String phone) { _uid = _players[phone]!.id; _auth.add(_uid); }
+  void grantRole(String role) => _byId(_uid)!.roles.add(role);
+  String? nameForPhone(String digits) => _players[digits.length == 10 ? '91$digits' : digits]?.name;
+  String? idForPhone(String digits) => _players[digits.length == 10 ? '91$digits' : digits]?.id;
 
   // ---------------- AuthRepository
   @override
@@ -81,7 +87,7 @@ class FakeBackend extends FakeTournamentRepository
   @override
   Future<Profile> myProfile() async {
     final p = _byId(_uid)!;
-    return Profile(id: p.id, fullName: p.name, phone: p.phone, gender: p.gender, dateOfBirth: p.dob, roles: const ['player']);
+    return Profile(id: p.id, fullName: p.name, phone: p.phone, gender: p.gender, dateOfBirth: p.dob, roles: List.of(p.roles));
   }
   @override
   Future<void> updateProfile({required String fullName, required Gender gender, required DateTime dateOfBirth}) async {
@@ -185,5 +191,6 @@ class FakeBackend extends FakeTournamentRepository
       _entries.firstWhere((e) => e.id == entryId).status == 'confirmed';
 }
 
-Widget appWith(FakeBackend b, {ScoringRepository? scoring}) =>
-    TournamentSphereApp(repository: b, auth: b, registrations: b, payments: b, scoring: scoring ?? FakeScoring());
+Widget appWith(FakeBackend b, {ScoringRepository? scoring, OrganizerRepository? organizer}) => TournamentSphereApp(
+    repository: b, auth: b, registrations: b, payments: b, scoring: scoring ?? FakeScoring(),
+    organizer: organizer ?? FakeOrganizer(b));

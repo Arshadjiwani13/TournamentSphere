@@ -107,6 +107,25 @@ To replay the scripted version and record it: `node TournamentSphere/demo/record
 
 To replay the automated side-by-side recording: `node TournamentSphere/demo/record_scorer_demo.mjs`.
 
+### Step 3d. Run a tournament as an organizer (new in v0.5)
+
+1. Start from fresh data: `cd TournamentSphere && supabase db reset`.
+2. Open http://localhost:8765 → **Host a tournament** → sign in with **99990 00001**, code **123456**
+   → fill in your profile → **Become an organizer** → **Create tournament**.
+3. Walk the 4 steps (name; venue, optionally paste coordinates like `18.5513, 73.9466`; add events;
+   review) → **Create as draft**.
+4. Free events: tap **Open registration**. Paid events: **Add payout details**, then play the
+   platform admin and verify them locally:
+   ```bash
+   psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "update organizer_payout_accounts set kyc_status = 'verified'"
+   ```
+   then go back and tap **Open registration**.
+5. In another browser profile, sign in as players (99990 00002–00005) and register (step 3b).
+6. Back as the organizer: **Close registration** → set seeds → **Make the draw** → tap a match to
+   assign a court or **Score this match** → add a scorer by phone (99990 00006) → see **Money**.
+
+To replay the automated recording: `node TournamentSphere/demo/record_organizer_demo.mjs` (after `supabase db reset`).
+
 ### Step 4. Look around afterwards
 
 - **App:** refresh http://localhost:8765 — the finished tournament, nearby tournaments with distances.

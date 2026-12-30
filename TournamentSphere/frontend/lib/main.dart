@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config.dart';
 import 'features/auth/data/auth_repository.dart';
+import 'features/organizer/data/organizer_repository.dart';
 import 'features/payments/data/payment_service.dart';
 import 'features/registration/data/registration_repository.dart';
 import 'features/scoring/data/scoring_repository.dart';
@@ -20,5 +21,6 @@ Future<void> main() async {
     registrations: registrations,
     payments: SupabasePaymentService(client, registrations),
     scoring: SupabaseScoringRepository(client),
+    organizer: SupabaseOrganizerRepository(client),
   ));
 }

@@ -176,6 +176,13 @@ check(!error, "organizer assigns a scorer", error);
 r = await scorer.c.rpc("scorer_matches");
 check(r.data?.length === 3 && r.data.every((m) => m.tournament_name === "E2E Kharadi Open") && r.data.some((m) => m.round_label === "Final"),
       "scorer's match list: 3 matches with round labels", r.error ?? r.data);
+r = await org.c.rpc("my_organized_tournaments");
+check(r.data?.some((t) => t.name === "E2E Kharadi Open" && t.confirmed === 4), "organizer's tournament list with entry counts", r.error ?? r.data);
+r = await org.c.rpc("tournament_admin", { p_tournament: tId });
+check(r.data?.money?.collected === 200000 && r.data?.events?.[0]?.matches?.length === 3 && r.data?.staff?.[0]?.role === "scorer",
+      "management view: money, draw and staff", r.error ?? r.data?.money);
+r = await players[0].c.rpc("tournament_admin", { p_tournament: tId });
+check(r.error?.code === "42501", "players cannot open the management view", r.error);
 r = await players[0].c.rpc("scorer_matches");
 check(r.data?.length === 0, "players have no matches to score", r.error ?? r.data);
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TournamentSphere Demo</title>
-<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend, including a player signing in, registering and paying, and a scorer scoring a match court-side while a spectator watches live. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
+<meta name="claude:search" content="A recorded demo of a badminton tournament app running on its real backend, including a player signing in, registering and paying, a scorer scoring a match court-side while a spectator watches live, and an organizer creating and running a tournament. Shows a phone screen recording with live scores, the knockout bracket, a step-by-step story of organizer, players, payments and scorer actions with their actual results, and the money split. Looks like a green court scoreboard with a printed draw sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -118,8 +118,28 @@ video.wide{display:block;width:100%;border-radius:14px;border:1px solid var(--li
 </header>
 
 <nav class="nav" aria-label="Sections"><div class="wrap">
-  <a href="#scorer">New: live scoring</a><a href="#player">Player path</a><a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
+  <a href="#organizer">New: organizer</a><a href="#scorer">Live scoring</a><a href="#player">Player path</a><a href="#story">The story, step by step</a><a href="#money">Money</a><a href="#real">What is real</a><a href="#screens">Screens</a><a href="#run">Run it yourself</a>
 </div></nav>
+
+<section class="band" id="organizer" style="background:var(--card)"><div class="wrap pp">
+  <div>
+    <div class="phone"><video src="organizer.mp4" poster="organizer_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="Screen recording of an organizer creating and running a tournament in the app"></video></div>
+    <p class="note" style="text-align:center;margin-top:10px">48-second recording, real browser, real local backend (30 Dec 2026).</p>
+  </div>
+  <div>
+    <h2>New in v0.5: an organizer creates and runs a tournament entirely in the app</h2>
+    <p>Priya signs in from <i>Host a tournament</i> and goes from nothing to a published draw. Only the platform admin's payout check and the four players paying happen outside her screen, through the same APIs.</p>
+    <ol class="ppsteps">
+      <li><b>Become an organizer.</b> One tap after phone sign-in.</li>
+      <li><b>Four-step wizard.</b> Basics → venue (courts, exact location pasted from Google Maps) → events (category, age group, format, scoring, capacity, fee) → review. Saved as a private draft.</li>
+      <li><b>Payout details.</b> UPI or bank, masked; paid registration opens only after verification.</li>
+      <li><b>Open and close registration.</b> Entries arrive with contact numbers; unpaid holds are released on close.</li>
+      <li><b>Seed, draw, courts.</b> Seeds placed apart, byes for top seeds, a court per match, and a Score button.</li>
+      <li><b>Scorers and money.</b> Add helpers by phone; see ₹2,000 received, ₹100 platform fee, ₹18 GST, ₹1,882 due.</li>
+    </ol>
+    <p class="note">Building this caught a database permission bug (creating a tournament and reading its id back) that earlier tests missed; it is fixed and covered by a regression test.</p>
+  </div>
+</div></section>
 
 <section class="band" id="scorer"><div class="wrap sc">
   <div>

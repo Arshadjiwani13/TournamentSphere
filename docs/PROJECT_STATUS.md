@@ -1,5 +1,39 @@
 # TournamentSphere — Project Status
 
+## Update — v0.5 (30 Dec 2026): organizers run tournaments in the app
+
+- **Host a tournament** (home quick action / Account): sign in → become an organizer.
+- **4-step wizard:** basics (name, dates, registration deadline 11:59 pm IST, unlisted option) →
+  venue (saved venues or new: city presets, courts, optional exact coordinates pasted from Google
+  Maps) → events (category, age group, knockout/round robin, 3x15/3x21/1x21/1x15, capacity, fee) →
+  review → saved as a **draft** (half-made drafts are removed if an event fails to save).
+- **Payout details (KYC):** UPI or bank (masked), PAN last 4, GSTIN; status pending → verified by
+  the platform admin (back-office step, not yet a screen). Paid registration stays blocked until verified.
+- **Manage page:** next-step card (open / close / reopen registration), events with entries and
+  contact numbers, **seeding**, **make / redo the draw**, matches by round with **court assignment**
+  and **Score this match**, **scorers and co-organizers by phone**, **money** (received, platform
+  fee, GST, due to organizer, refunds pending), **cancel** with reason (refund requests for all paid entries).
+
+| Check | Result |
+|---|---|
+| pgTAP (adds `my_organized_tournaments`, `tournament_admin`, `add_staff_by_phone`, RLS fix) | ✅ **148 / 148** (18 new) |
+| End-to-end API test | ✅ **61 / 61** (3 new) |
+| Flutter tests (wizard incl. validation, coordinates, events; payouts; open → close → seed → draw → court → scorer → money → cancel; 360 px) | ✅ **50 / 50** (9 new) |
+| Real browser: Priya runs a tournament from sign-in to draw (`demo/record_organizer_demo.mjs`) | ✅ all steps; DB: venue with 4 courts, 2 events, 4 confirmed, seed 1, draw with court 1, scorer, ledger ₹2,000 / ₹1,882 / balance 0; no page errors |
+
+Bugs found and fixed while building:
+- **RLS bug (backend):** creating a tournament and reading its id back (`INSERT … RETURNING`) was
+  refused, because the read policy's helper function could not see the row being inserted. Fixed
+  with a direct `organizer_id = auth.uid()` check; regression test added; drafts remain private.
+- Wizard built Continue/Back controls for hidden steps too (ambiguous for screen readers and automation).
+- Organizer confirmations queued behind stale snackbars; each now replaces the previous one.
+
+Updated estimate: **backend ~85%, app ~75%, overall ~75% of MVP.** Remaining for a pilot: real
+Razorpay (test keys needed), refund execution and payouts via Razorpay Route, an admin screen for
+KYC review, hosted deployment, SMS provider with DLT templates, legal/tax review.
+
+---
+
 ## Update — v0.4 (30 Dec 2026): court-side scorer screen + live scoreboard
 
 - **Scorer:** "Matches to score" list (live → ready → waiting → finished in the last 2 h);

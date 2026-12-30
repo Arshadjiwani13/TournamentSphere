@@ -21,6 +21,7 @@ String friendlyError(Object error) {
   }
   String raw;
   if (error is PostgrestException) {
+    if (error.code == '23514') return 'Check the dates: the end date and registration deadline must not be before the start.';
     raw = error.message;
   } else if (error is FunctionException) {
     final d = error.details;
@@ -46,6 +47,15 @@ String friendlyError(Object error) {
     'NOT_FOUND' => 'This item no longer exists.',
     'DRAW_PUBLISHED' => 'The draw is out. Contact the organizer to withdraw.',
     'PAYMENT_PROVIDER_ERROR' => 'The payment service is unavailable. Try again in a minute.',
+    'KYC_REQUIRED' => 'Paid events need verified payout details before registration opens.',
+    'VENUE_REQUIRED' => 'Add a venue before opening registration.',
+    'EVENTS_REQUIRED' => 'Add at least one event before opening registration.',
+    'INVALID_DATES' => 'The start date is in the past. Change the dates first.',
+    'INVALID_STATE' => detail.isEmpty ? 'That is not possible at this stage.' : 'Not possible right now: ${detail.replaceAll('_', ' ')}.',
+    'NOT_ENOUGH_ENTRIES' => 'A draw needs at least 2 confirmed entries.',
+    'DRAW_LOCKED' => 'Matches have been played, so the draw can no longer be changed.',
+    'PLAYER_NOT_FOUND' => 'No account with that number yet. Ask them to sign in to TournamentSphere once, then try again.',
+    'EVENT_LOCKED' => 'Fee, format and category cannot change once players have entered.',
     _ => 'Something went wrong. Please try again.',
   };
 }

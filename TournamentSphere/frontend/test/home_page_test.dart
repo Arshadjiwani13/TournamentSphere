@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tournament_sphere/app.dart';
 
 import 'fake_backend.dart';
+import 'fake_organizer.dart';
 import 'fake_scoring.dart';
 
 import 'fakes.dart';
@@ -37,7 +38,7 @@ void main() {
 
   testWidgets('error state offers retry that reloads', (tester) async {
     final repo = FakeTournamentRepository(fail: true);
-    await tester.pumpWidget(TournamentSphereApp(repository: repo, auth: FakeBackend(), registrations: FakeBackend(), payments: FakeBackend(), scoring: FakeScoring()));
+    await tester.pumpWidget(TournamentSphereApp(repository: repo, auth: FakeBackend(), registrations: FakeBackend(), payments: FakeBackend(), scoring: FakeScoring(), organizer: FakeOrganizer(FakeBackend())));
     await tester.pumpAndSettle();
     expect(find.text('Retry'), findsOneWidget);
 
@@ -51,7 +52,7 @@ void main() {
   testWidgets('quick action shows a hint', (tester) async {
     await tester.pumpWidget(appWith(FakeBackend()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Host a tournament'));
+    await tester.tap(find.text('Singles'));
     await tester.pump();
     expect(find.textContaining('coming next'), findsOneWidget);
   });

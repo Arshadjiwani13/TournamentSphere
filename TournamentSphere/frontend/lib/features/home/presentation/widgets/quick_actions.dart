@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../organizer/presentation/host_page.dart';
+
 /// Entry points into the main flows. Destinations are wired as screens land.
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key});
@@ -25,8 +27,10 @@ class QuickActions extends StatelessWidget {
           return ActionChip(
             avatar: Icon(icon, size: 18),
             label: Text(label),
-            onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text('$label — coming next'))),
+            onPressed: () => i == _actions.length - 1
+                ? HostPage.open(context)
+                : ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text('$label filter — coming next'))),
           );
         },
       ),
